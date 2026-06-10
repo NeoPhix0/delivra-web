@@ -1,0 +1,57 @@
+.splash-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  background: linear-gradient(135deg, #FF6B35 0%, #E85D2E 100%);
+}
+
+.splash-content {
+  text-align: center;
+}
+
+.logo-wrapper {
+  margin-bottom: 16px;
+}
+
+.logo-icon {
+  font-size: 64px;
+  animation: bounce 1s ease;
+}
+
+.logo {
+  font-size: 48px;
+  font-weight: bold;
+  color: white;
+  margin-top: 16px;
+  animation: fadeInUp 0.8s ease;
+}
+
+.tagline {
+  font-size: 18px;
+  color: rgba(255, 255, 255, 0.9);
+  animation: fadeInUp 0.8s ease 0.2s both;
+}
+
+.loading-animation {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 48px;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  background: white;
+  border-radius: 50%;
+  animation: bounce 1.4s infinite ease-in-out both;
+}
+
+.dot:nth-child(1) {
+  animation-delay: -0.32s;
+}
+
+.dot:nth-child(2) {
+  animation-delay: -0.16s;
+}

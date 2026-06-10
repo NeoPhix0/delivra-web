@@ -1,0 +1,87 @@
+.onboarding-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #FF6B35 0%, #E85D2E 100%);
+  padding: 20px;
+}
+
+.onboarding-content {
+  text-align: center;
+  max-width: 400px;
+  width: 100%;
+  position: relative;
+}
+
+.skip-button {
+  position: absolute;
+  top: -40px;
+  right: 0;
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.slide-container {
+  margin: 60px 0;
+}
+
+.slide-icon {
+  font-size: 80px;
+  margin-bottom: 32px;
+  animation: fadeInUp 0.5s ease;
+}
+
+.slide-title {
+  font-size: 28px;
+  color: white;
+  margin-bottom: 16px;
+  font-weight: 700;
+}
+
+.slide-description {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.5;
+}
+
+.dots-container {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 40px 0;
+}
+
+.dots-container .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  transition: all 0.3s;
+}
+
+.dots-container .dot.active {
+  width: 24px;
+  border-radius: 4px;
+  background: white;
+}
+
+.next-button {
+  background: white;
+  color: var(--primary-orange);
+  border: none;
+  padding: 14px 32px;
+  border-radius: 30px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.next-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}

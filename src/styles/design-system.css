@@ -1,0 +1,276 @@
+/* ============================================
+   Delivra Design System — Tokens & Variables
+   Usage :  import dans dashboard.css & composants
+   ============================================ */
+
+:root {
+  /* ── Colors ────────────────────────────────────────────── */
+  --ds-primary:        #FF6B35;
+  --ds-primary-dark:   #E85D2E;
+  --ds-primary-light:  rgba(255,107,53,0.08);
+  --ds-primary-glow:   rgba(255,107,53,0.25);
+
+  --ds-bg:             linear-gradient(135deg, #FFF5F0 0%, #FFE8E0 100%);
+  --ds-bg-solid:       #FFF5F0;
+  --ds-surface:        #FFFFFF;
+  --ds-border:         #E2E8F0;
+  --ds-border-light:   #F1F5F9;
+
+  --ds-text:           #1E293B;
+  --ds-text-secondary: #475569;
+  --ds-muted:          #64748B;
+  --ds-muted-light:    #94A3B8;
+
+  /* ── Status colors ─────────────────────────────────────── */
+  --ds-success:        #22C55E;
+  --ds-success-bg:     #D1FAE5;
+  --ds-warning:        #F59E0B;
+  --ds-warning-bg:     #FEF3C7;
+  --ds-error:          #EF4444;
+  --ds-error-bg:       #FEE2E2;
+  --ds-info:           #3B82F6;
+  --ds-info-bg:        #DBEAFE;
+
+  /* ── Shadows ───────────────────────────────────────────── */
+  --ds-shadow-sm:      0 1px 2px rgba(0,0,0,0.05);
+  --ds-shadow-md:      0 1px 3px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.05);
+  --ds-shadow-lg:      0 4px 12px rgba(0,0,0,0.1), 0 8px 24px rgba(0,0,0,0.07);
+  --ds-shadow-xl:      0 8px 24px rgba(0,0,0,0.12), 0 16px 48px rgba(0,0,0,0.1);
+
+  /* ── Border radius ─────────────────────────────────────── */
+  --ds-radius-sm:      8px;
+  --ds-radius-md:      20px;
+  --ds-radius-lg:      24px;
+  --ds-radius-full:    999px;
+
+  /* ── Spacing ───────────────────────────────────────────── */
+  --ds-space-xs:       4px;
+  --ds-space-sm:       8px;
+  --ds-space-md:       12px;
+  --ds-space-lg:       16px;
+  --ds-space-xl:       20px;
+  --ds-space-2xl:      24px;
+  --ds-space-3xl:      32px;
+
+  /* ── Typography ────────────────────────────────────────── */
+  --ds-font-xs:        11px;
+  --ds-font-sm:        12px;
+  --ds-font-base:      13px;
+  --ds-font-md:        14px;
+  --ds-font-lg:        16px;
+  --ds-font-xl:        20px;
+  --ds-font-2xl:       24px;
+
+  /* ── Transitions ───────────────────────────────────────── */
+  --ds-transition:     0.15s ease;
+  --ds-transition-md:  0.2s ease;
+
+  /* ── Dashboard aliases ── bridge --db-* vers --ds-* ───── */
+  /* Résout le problème des 28+ variables --db-* non définies */
+  --db-brand:        var(--ds-primary);
+  --db-brand-dark:   var(--ds-primary-dark);
+  --db-bg:           #FFF5F0;
+  --db-card:         var(--ds-surface);
+  --db-border:       var(--ds-border);
+  --db-border-light: var(--ds-border-light);
+  --db-radius:       20px;
+  --db-shadow:       0 2px 12px rgba(0,0,0,0.06);
+  --db-shadow-hover: 0 8px 28px rgba(0,0,0,0.11);
+  --db-text:         var(--ds-text);
+  --db-muted:        var(--ds-muted);
+}
+
+/* ── Focus ring global ────────────────────────────────── */
+*:focus-visible {
+  outline: 2px solid var(--ds-primary);
+  outline-offset: 2px;
+  border-radius: var(--ds-radius-sm);
+}
+
+/* ── Button base (aligné sur homepage .welcome-action-button) ── */
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-sm);
+  padding: 11px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+  white-space: nowrap;
+  line-height: 1;
+}
+.ds-btn:active { transform: scale(0.97); }
+.ds-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.ds-btn-primary {
+  background: linear-gradient(135deg, var(--ds-primary), var(--ds-primary-dark));
+  color: #fff;
+  box-shadow: 0 12px 34px rgba(255, 107, 53, 0.18);
+}
+.ds-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 36px rgba(255, 107, 53, 0.28);
+}
+
+.ds-btn-secondary {
+  background: transparent;
+  color: var(--ds-text);
+}
+.ds-btn-secondary:hover:not(:disabled) {
+  color: var(--ds-primary);
+}
+
+.ds-btn-ghost {
+  background: transparent;
+  color: var(--ds-muted);
+}
+.ds-btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 107, 53, 0.08);
+  color: var(--ds-primary);
+}
+
+.ds-btn-danger {
+  background: linear-gradient(135deg, #e53935, #c62828);
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(229, 57, 53, 0.22);
+}
+.ds-btn-danger:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(229, 57, 53, 0.3);
+}
+
+.ds-btn-sm  { padding: 8px 14px; font-size: 12px; }
+.ds-btn-lg  { padding: 14px 24px; font-size: 16px; }
+.ds-btn-full { width: 100%; }
+
+/* ── Card ─────────────────────────────────────────────── */
+.ds-card {
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  padding: var(--ds-space-xl);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  overflow: hidden;
+}
+.ds-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.11);
+}
+.ds-card-elevated {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);
+}
+.ds-card-elevated:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.14);
+}
+.ds-card-outlined { box-shadow: none; }
+.ds-card-outlined:hover { box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06); }
+
+.ds-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--ds-space-lg);
+}
+.ds-card-title {
+  font-size: var(--ds-font-lg);
+  font-weight: 600;
+  color: var(--ds-text);
+  margin: 0;
+}
+.ds-card-body { color: var(--ds-text-secondary); }
+.ds-card-footer {
+  margin-top: var(--ds-space-lg);
+  padding-top: var(--ds-space-lg);
+  border-top: 1px solid var(--ds-border-light);
+}
+
+/* ── Badge ────────────────────────────────────────────── */
+.ds-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--ds-radius-full);
+  font-size: var(--ds-font-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+.ds-badge-success {
+  background: var(--ds-success-bg);
+  color: var(--ds-success);
+}
+.ds-badge-warning {
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
+}
+.ds-badge-error {
+  background: var(--ds-error-bg);
+  color: var(--ds-error);
+}
+.ds-badge-info {
+  background: var(--ds-info-bg);
+  color: var(--ds-info);
+}
+
+/* ── Input ────────────────────────────────────────────── */
+.ds-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-xs);
+  margin-bottom: var(--ds-space-xl);
+}
+.ds-input-label {
+  font-size: var(--ds-font-base);
+  font-weight: 500;
+  color: var(--ds-text-secondary);
+}
+.ds-input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--ds-font-base);
+  font-family: inherit;
+  color: var(--ds-text);
+  background: var(--ds-surface);
+  outline: none;
+  transition: border-color var(--ds-transition),
+              box-shadow var(--ds-transition);
+  box-sizing: border-box;
+}
+.ds-input:focus {
+  border-color: var(--ds-primary);
+  box-shadow: 0 0 0 3px var(--ds-primary-light);
+}
+.ds-input::placeholder { color: var(--ds-muted-light); }
+.ds-input-error { border-color: var(--ds-error); }
+.ds-input-error:focus { box-shadow: 0 0 0 3px rgba(239,68,68,0.15); }
+
+.ds-textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+/* ── Select ───────────────────────────────────────────── */
+.ds-select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--ds-font-base);
+  font-family: inherit;
+  color: var(--ds-text);
+  background: var(--ds-surface);
+  outline: none;
+  cursor: pointer;
+  transition: border-color var(--ds-transition);
+}
+.ds-select:focus { border-color: var(--ds-primary); }
