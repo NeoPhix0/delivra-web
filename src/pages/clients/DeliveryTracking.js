@@ -10,6 +10,7 @@ import { deliveryService } from '../../services/api';
 import { useSocket, useDeliveryTracking } from '../../hooks/useSocket';
 import ClientLayout from '../../components/layout/ClientLayout';
 import { useAuth } from '../../context/AuthContext';
+import { formatPrice, formatDate, getStatusLabel, safeStr } from '../../utils/formatters';
 
 const DeliveryTracking = () => {
   const { deliveryId } = useParams();
@@ -156,8 +157,10 @@ const DeliveryTracking = () => {
   if (loading) {
     return (
       <ClientLayout>
-        <div style={{ padding: '20px', textAlign: 'center' }}>
-          <div>Loading delivery details...</div>
+        <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: 'linear-gradient(135deg, #FFF5F0, #FFE8E0)' }}>
+          <div style={{ width: 48, height: 48, border: '4px solid #E5E5E5', borderTopColor: '#FF6B35', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+          <p style={{ color: '#FF6B35', fontSize: 15, fontWeight: 500 }}>Loading delivery details…</p>
+          <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
         </div>
       </ClientLayout>
     );
@@ -166,8 +169,11 @@ const DeliveryTracking = () => {
   if (!delivery) {
     return (
       <ClientLayout>
-        <div style={{ padding: '20px', textAlign: 'center' }}>
-          <div>Delivery not found</div>
+        <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 20 }}>
+          <div style={{ fontSize: 48 }}>📦</div>
+          <h3 style={{ margin: 0, fontSize: 18, color: '#1E293B' }}>Delivery not found</h3>
+          <p style={{ color: '#64748B', fontSize: 14 }}>This delivery could not be loaded.</p>
+          <button onClick={() => navigate('/client')} style={{ background: '#FF6B35', color: 'white', border: 'none', padding: '10px 24px', borderRadius: 30, cursor: 'pointer', fontSize: 14 }}>Back to Dashboard</button>
         </div>
       </ClientLayout>
     );
@@ -213,7 +219,7 @@ const DeliveryTracking = () => {
               <div>
                 <h3 style={styles.statusText}>{getStatusText(delivery.status)}</h3>
                 <p style={styles.statusTime}>
-                  Updated: {new Date(delivery.updated_at).toLocaleString()}
+                  Updated: {formatDate(delivery.updated_at, true)}
                 </p>
               </div>
             </div>
@@ -247,7 +253,7 @@ const DeliveryTracking = () => {
                         ? getStatusColor(delivery.status) 
                         : '#E0E0E0'
                   }} />
-                  <span style={styles.stepText}>{step.replace('_', ' ')}</span>
+                  <span style={styles.stepText}>{getStatusLabel(step)}</span>
                 </div>
               ))}
             </div>
@@ -296,9 +302,11 @@ const DeliveryTracking = () => {
                 <span>Pickup</span>
               </div>
               <p style={styles.addressText}>{delivery.pickup_address}</p>
+              {delivery.pickup_contact_phone && (
               <p style={styles.contactInfo}>
-                <FaPhoneAlt size={12} /> {delivery.pickup_contact_phone}
+                <FaPhoneAlt size={12} /> {safeStr(delivery.pickup_contact_phone)}
               </p>
+            )}
             </div>
             
             <div style={styles.routeIcon}>
@@ -310,10 +318,12 @@ const DeliveryTracking = () => {
                 <FaMapMarkerAlt color="#E74C3C" />
                 <span>Delivery</span>
               </div>
-              <p style={styles.addressText}>{delivery.delivery_address}</p>
+              <p style={styles.addressText}>{safeStr(delivery.delivery_address)}</p>
+              {delivery.delivery_contact_phone && (
               <p style={styles.contactInfo}>
-                <FaPhoneAlt size={12} /> {delivery.delivery_contact_phone}
+                <FaPhoneAlt size={12} /> {safeStr(delivery.delivery_contact_phone)}
               </p>
+              )}
             </div>
           </div>
 
@@ -328,7 +338,7 @@ const DeliveryTracking = () => {
             </div>
             <div style={styles.infoItem}>
               <span style={styles.infoLabel}>Price:</span>
-              <span style={styles.infoValue}>${delivery.total_price || 'N/A'}</span>
+              <span style={styles.infoValue}>{delivery.total_price ? formatPrice(delivery.total_price) : 'N/A'}</span>
             </div>
           </div>
         </motion.div>

@@ -8,6 +8,7 @@ import {
 import { showSuccess, showError } from '../../components/common/ToastNotifications';
 import { driverService, statsService, notificationService } from '../../services/api';
 import DashboardShell from '../../components/layout/DashboardShell';
+import { formatPrice } from '../../utils/formatters';
 
 const DriverDashboard = () => {
   const navigate = useNavigate();
@@ -194,7 +195,7 @@ const DriverDashboard = () => {
         {/* Stats */}
         <div className="dash-stats" style={{ marginBottom:20 }}>
           {[
-            { icon:<FaMoneyBillWave size={22} color="#FF6B35"/>, bg:'rgba(255,107,53,0.1)', val:`${todayEarnings.toLocaleString('en-US')} DA`, lbl:"Today's Earnings", color:'#FF6B35', path:'/driver/earnings' },
+            { icon:<FaMoneyBillWave size={22} color="#FF6B35"/>, bg:'rgba(255,107,53,0.1)', val:formatPrice(todayEarnings), lbl:"Today's Earnings", color:'#FF6B35', path:'/driver/earnings' },
             { icon:<FaCheckCircle   size={22} color="#22C55E"/>, bg:'rgba(34,197,94,0.1)',  val:completedTotal,                               lbl:'Completed', color:'#22C55E', path:'/driver/earnings' },
             { icon:<FaTruck         size={22} color="#3B82F6"/>, bg:'rgba(59,130,246,0.1)', val:activeCount,                                  lbl:'In Progress',         color:'#3B82F6', path:'/driver/requests' },
             { icon:<FaStar          size={22} color="#F59E0B"/>, bg:'rgba(245,158,11,0.1)', val:avgRating > 0 ? avgRating.toFixed(1) : '—',  lbl:'Average Rating',      color:'#F59E0B', path:'/driver/stats'   },
@@ -273,7 +274,7 @@ const DriverDashboard = () => {
                   <p className="dash-req-meta">
                     {req.distance ? `${req.distance} km` : ''}
                     {req.distance && req.price ? ' · ' : ''}
-                    {req.price ? `${req.price} DA` : ''}
+                    {req.price ? formatPrice(req.price) : ''}
                   </p>
                 </div>
                 <div className="dash-req-actions">

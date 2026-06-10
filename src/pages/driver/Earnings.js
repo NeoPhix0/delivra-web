@@ -9,6 +9,7 @@ import { showSuccess } from '../../components/common/ToastNotifications';
 import { driverService } from '../../services/api';
 import DashboardShell from '../../components/layout/DashboardShell';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
+import { formatPrice, formatDate as fmtDate } from '../../utils/formatters';
 
 const Earnings = () => {
   const navigate = useNavigate();
@@ -71,11 +72,7 @@ const Earnings = () => {
   const chartValues = currentData.chartData;
   const maxChartValue = Math.max(...chartValues, 1);
 
-  const formatDate = (dateStr) => {
-    if (!dateStr) return '';
-    try { return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
-    catch { return dateStr; }
-  };
+  const formatDate = (dateStr) => fmtDate(dateStr);
 
   if (loading) {
     return (
@@ -101,17 +98,17 @@ const Earnings = () => {
 
       {stats && (
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} style={styles.summaryRow}>
-          <div style={styles.summaryItem}><div style={styles.summaryValue}>{(stats.today || 0).toLocaleString()} DA</div><div style={styles.summaryLabel}>Today</div></div>
+          <div style={styles.summaryItem}><div style={styles.summaryValue}>{formatPrice(stats.today || 0)}</div><div style={styles.summaryLabel}>Today</div></div>
           <div style={styles.summaryDivider}></div>
-          <div style={styles.summaryItem}><div style={styles.summaryValue}>{(stats.week || 0).toLocaleString()} DA</div><div style={styles.summaryLabel}>This Week</div></div>
+          <div style={styles.summaryItem}><div style={styles.summaryValue}>{formatPrice(stats.week || 0)}</div><div style={styles.summaryLabel}>This Week</div></div>
           <div style={styles.summaryDivider}></div>
-          <div style={styles.summaryItem}><div style={styles.summaryValue}>{(stats.month || 0).toLocaleString()} DA</div><div style={styles.summaryLabel}>This Month</div></div>
+          <div style={styles.summaryItem}><div style={styles.summaryValue}>{formatPrice(stats.month || 0)}</div><div style={styles.summaryLabel}>This Month</div></div>
         </motion.div>
       )}
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} style={styles.totalCard}>
         <div style={styles.totalLabel}>{getPeriodLabel()} — Earnings</div>
-        <div style={styles.totalAmount}>{currentData.amount.toLocaleString()} DA</div>
+        <div style={styles.totalAmount}>{formatPrice(currentData.amount)}</div>
         <div style={styles.totalTrend}><span style={styles.trendUp}>{currentData.change}</span><span style={styles.trendText}>vs last period</span></div>
       </motion.div>
 
@@ -147,7 +144,7 @@ const Earnings = () => {
             <div key={t.id || idx} style={{...styles.transactionItem, borderBottom: idx === transactions.length - 1 ? 'none' : '1px solid #F1F5F9' }}>
               <div style={styles.transactionIcon}>💰</div>
               <div style={styles.transactionInfo}><div style={styles.transactionCustomer}>{t.client_name || t.customer || 'Delivery'}</div><div style={styles.transactionTime}>{formatDate(t.completed_at || t.date || t.created_at)}{t.distance ? ` • ${t.distance} km` : ''}</div></div>
-              <div style={styles.transactionAmount}>+{(t.driver_earnings || t.amount || 0).toLocaleString()} DA</div>
+              <div style={styles.transactionAmount}>+{formatPrice(t.driver_earnings || t.amount || 0)}</div>
             </div>
           ))
         )}

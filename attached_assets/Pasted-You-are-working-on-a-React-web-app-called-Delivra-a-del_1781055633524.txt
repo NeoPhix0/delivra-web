@@ -1,0 +1,122 @@
+You are working on a React web app called Delivra — a delivery management platform with 3 roles: CLIENT, DRIVER, and ADMIN.
+
+The backend API is already running externally. Do not try to run or modify any backend.
+Your job is ONLY to fix the frontend UI in this React project.
+
+---
+
+## Context
+
+The app is fully connected to a real API. Data is being received correctly.
+The problem is purely visual — data arrives but is displayed incorrectly or not styled properly.
+
+---
+
+## Your mission: fix all UI issues across the entire app
+
+### 1. Create a shared utility file: src/utils/formatters.js
+
+Create these helper functions and use them everywhere in the app:
+
+- `formatDate(dateString)` → "Jan 15, 2024" or "Jan 15, 2024 at 10:30 AM"
+- `formatPrice(amount)` → "1,500.00 DA"
+- `getStatusColor(status)` → returns a CSS class or color string
+- `getStatusLabel(status)` → returns a readable English label
+
+Status mappings:
+- PENDING     → yellow   → "Pending"
+- ACCEPTED    → blue     → "Accepted"
+- PICKED_UP   → indigo   → "Picked Up"
+- IN_TRANSIT  → purple   → "In Transit"
+- ON_THE_WAY  → purple   → "On The Way"
+- DELIVERED   → green    → "Delivered"
+- CANCELLED   → red      → "Cancelled"
+- FAILED      → red      → "Failed"
+
+---
+
+### 2. Fix status badges everywhere
+
+Every page that shows a delivery or order status must:
+- Display the correct human-readable English label (use getStatusLabel)
+- Display the correct background color (use getStatusColor)
+- Never show raw API values like "IN_TRANSIT" or "ON_THE_WAY"
+
+---
+
+### 3. Fix all dates
+
+Every raw ISO date string must be formatted using formatDate().
+Never show "2024-01-15T10:30:00.000Z" to the user.
+Apply this on every page that displays a date or timestamp.
+
+---
+
+### 4. Fix all prices and amounts
+
+Every number representing money must be formatted using formatPrice().
+Apply this on every page that shows a price, total, or earnings amount.
+
+---
+
+### 5. Fix missing or null values
+
+Never show "undefined", "null", or a blank space.
+Use these fallbacks:
+- Driver not assigned → "Not assigned"
+- No category → "General"
+- No phone → "—"
+- No address → "—"
+- No name → "—"
+
+---
+
+### 6. Fix empty states
+
+Every list or table that can be empty must show:
+- A relevant icon
+- A short message in English ("No orders yet", "No notifications", "No drivers available", etc.)
+- Never a blank white screen
+
+Pages to check: MyOrders, Notifications, IncomingRequests, ManageOrders, ManageUsers, ManageCategories, ManageBlogs, Earnings, Driver deliveries
+
+---
+
+### 7. Fix loading states
+
+Every page that fetches data must show a loading spinner or skeleton while waiting.
+Never show a blank screen during loading.
+
+---
+
+### 8. General UI consistency
+
+- All status badges: consistent pill shape, correct color, readable label
+- All cards: consistent padding, border-radius, shadow
+- All buttons: primary actions filled, secondary actions outlined
+- All tables: proper column alignment, hover state on rows
+- All forms: visible labels, placeholder text, clear error messages
+- Tab bars: active tab clearly highlighted
+
+---
+
+## Priority order — fix these pages first:
+
+1. MyOrders (Client) — status badges, date, price, driver name
+2. IncomingRequests (Driver) — status, price, addresses
+3. Driver Dashboard — stat cards, earnings display
+4. Admin ManageOrders — status badges, table formatting
+5. Notifications — date formatting, empty state
+6. Earnings (Driver) — price formatting, date
+7. All other pages — apply the same fixes
+
+---
+
+## Rules
+
+- Do NOT change any API call, service file, or routing logic
+- Do NOT change authentication or protected routes
+- All visible text must be in English
+- Use formatters.js for all date, price, and status formatting
+- Fix issues globally — if a component is reused, fix it once in the component
+- Keep the existing design language — only fix broken or missing styles, do not redesign

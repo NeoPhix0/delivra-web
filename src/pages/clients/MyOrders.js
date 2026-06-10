@@ -11,6 +11,7 @@ import 'react-loading-skeleton/dist/skeleton.css';
 import { deliveryService } from '../../services/api';
 import ClientLayout from '../../components/layout/ClientLayout';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
+import { formatPrice, getStatusLabel, safeStr } from '../../utils/formatters';
 
 const categoryImages = {
   food: 'https://i.pinimg.com/736x/98/5f/bd/985fbd5ccb14790529a05f41b052cf4d.jpg',
@@ -34,10 +35,13 @@ const STATUS_CONFIG = {
   failed:     { label: 'Failed',      color: '#DC2626', icon: <FaTimes size={12} />,        bgColor: 'rgba(220,38,38,0.1)', borderColor: '#DC2626' },
 };
 
-const getStatusInfo = (status) => STATUS_CONFIG[status] || { label: status || 'Unknown', color: '#6B7280', icon: <FaBox size={12} />, bgColor: 'rgba(107,114,128,0.1)', borderColor: '#6B7280' };
+const getStatusInfo = (rawStatus) => {
+  const status = (rawStatus || '').toLowerCase();
+  return STATUS_CONFIG[status] || { label: getStatusLabel(rawStatus) || 'Unknown', color: '#6B7280', icon: <FaBox size={12} />, bgColor: 'rgba(107,114,128,0.1)', borderColor: '#6B7280' };
+};
 
 const formatRelativeTime = (dateStr) => {
-  if (!dateStr) return '';
+  if (!dateStr) return '—';
   const diff = Date.now() - new Date(dateStr).getTime();
   const mins = Math.floor(diff / 60000);
   if (mins < 1) return 'Just now';
@@ -51,7 +55,8 @@ const ACTIVE_STATUSES = ['pending', 'accepted', 'picked_up', 'in_transit', 'on_t
 const COMPLETED_STATUSES = ['delivered'];
 const CANCELLED_STATUSES = ['cancelled', 'failed'];
 
-const mapTabStatus = (status) => {
+const mapTabStatus = (rawStatus) => {
+  const status = (rawStatus || '').toLowerCase();
   if (ACTIVE_STATUSES.includes(status)) return 'active';
   if (COMPLETED_STATUSES.includes(status)) return 'completed';
   if (CANCELLED_STATUSES.includes(status)) return 'cancelled';
@@ -165,11 +170,11 @@ const MyOrders = () => {
                       </div>
                       <div style={styles.orderInfo}>
                         <div style={styles.orderCategory}>{getCategoryName(cat)}</div>
-                        <div style={styles.orderDriver}><FaTruck size={12} color="#666" /> {order.driver_name || 'Pending'}</div>
+                        <div style={styles.orderDriver}><FaTruck size={12} color="#666" /> {safeStr(order.driver_name, 'Not assigned')}</div>
                         <div style={styles.orderDate}><FaCalendarAlt size={10} color="#999" /> {formatRelativeTime(order.created_at)}</div>
                       </div>
                     </div>
-                    <div style={styles.orderPrice}>{Number(order.totalPrice || order.price || 0).toLocaleString('en-US')} DA</div>
+                    <div style={styles.orderPrice}>{formatPrice(order.totalPrice || order.price || 0)}</div>
                   </div>
                   
                   <div style={styles.orderFooter}>

@@ -9,6 +9,7 @@ import { showSuccess, showError } from '../../components/common/ToastNotificatio
 import { driverService } from '../../services/api';
 import DashboardShell from '../../components/layout/DashboardShell';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
+import { formatPrice, safeStr } from '../../utils/formatters';
 
 const getCategoryIcon = (category) => {
   const map = { food: '🍕', grocery: '🛒', documents: '📄', electronics: '📱', clothing: '👕', pharmacy: '💊' };
@@ -103,14 +104,14 @@ const IncomingRequests = () => {
             </div>
 
             <div style={styles.routeInfo}>
-              <div style={styles.routeItem}><FaMapMarkerAlt size={12} color="#FF6B35" /><span>{req.pickup_address || 'Pickup'}</span></div>
+              <div style={styles.routeItem}><FaMapMarkerAlt size={12} color="#FF6B35" /><span>{safeStr(req.pickup_address, 'Pickup address not specified')}</span></div>
               <div style={styles.routeArrow}>↓</div>
-              <div style={styles.routeItem}><FaMapMarkerAlt size={12} color="#22C55E" /><span>{req.delivery_address || 'Dropoff'}</span></div>
+              <div style={styles.routeItem}><FaMapMarkerAlt size={12} color="#22C55E" /><span>{safeStr(req.delivery_address, 'Delivery address not specified')}</span></div>
             </div>
 
             <div style={styles.detailsRow}>
               {req.distance && <div style={styles.detailItem}><FaMapMarkerAlt size={12} color="#64748B" /> {req.distance} km</div>}
-              <div style={styles.priceBadge}>{req.price || 0} DA</div>
+              <div style={styles.priceBadge}>{formatPrice(req.price || 0)}</div>
             </div>
 
             <div style={styles.actions}>

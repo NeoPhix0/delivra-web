@@ -9,6 +9,7 @@ import { showSuccess, showError } from '../../components/common/ToastNotificatio
 import { driverService } from '../../services/api';
 import DashboardShell from '../../components/layout/DashboardShell';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
+import { formatPrice, safeStr } from '../../utils/formatters';
 
 const statusStepKeys = ['accepted', 'picked_up', 'on_the_way', 'delivered'];
 
@@ -100,8 +101,8 @@ const ActiveDelivery = () => {
         <div style={styles.customerRow}>
           <div style={styles.customerAvatar}>👤</div>
           <div>
-            <div style={styles.customerName}>{delivery.client_name || 'Client'}</div>
-            {delivery.client_phone && <div style={styles.customerPhone}>{delivery.client_phone}</div>}
+            <div style={styles.customerName}>{safeStr(delivery.client_name, 'Client')}</div>
+            {delivery.client_phone && <div style={styles.customerPhone}>{safeStr(delivery.client_phone)}</div>}
             <div style={styles.customerAddress}>{delivery.pickup_address || ''}</div>
           </div>
         </div>
@@ -130,7 +131,7 @@ const ActiveDelivery = () => {
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} style={styles.summaryCard}>
         {delivery.distance && <div style={styles.summaryRow}><span>Distance</span><span>{delivery.distance} km</span></div>}
-        <div style={styles.summaryTotal}><span>Estimated Earnings</span><span>{delivery.price || 0} DA</span></div>
+        <div style={styles.summaryTotal}><span>Estimated Earnings</span><span>{formatPrice(delivery.price || 0)}</span></div>
       </motion.div>
 
       {!isCompleted && !isCancelled && (
