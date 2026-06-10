@@ -6,10 +6,11 @@ import { showSuccess, showError } from '../../components/common/ToastNotificatio
 import { blogService } from '../../services/api';
 import AdminLayout from '../../components/layout/AdminLayout';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
+import EmptyState from '../../components/common/EmptyState';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
+import { formatDate as fmtDate } from '../../utils/formatters';
 
 const defaultForm = { title: '', excerpt: '', content: '', author: '', image: '', published: true };
-
-const formatDate = (iso) => { if (!iso) return ''; return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' }); };
 
 const ManageBlogs = () => {
   const navigate = useNavigate();
@@ -76,11 +77,11 @@ const ManageBlogs = () => {
       </motion.div>
 
       {loading ? (
-        <div style={styles.loadingSection}><FaSpinner size={28} style={{ animation: 'spin 1s linear infinite' }} /><span style={styles.loadingText}>Loading posts…</span></div>
+        <LoadingSpinner message="Loading posts…" fullPage={false} />
       ) : (
         <div style={styles.grid}>
           {posts.length === 0 ? (
-            <div style={styles.emptyState}><FaGlobe size={36} color="#FF6B35" /><p>No posts found. Create the first blog post.</p></div>
+            <div style={{ gridColumn: '1 / -1' }}><EmptyState icon="📝" title="No posts yet" message="Create the first blog post for Delivra." action={handleOpenCreate} actionLabel="New Post" /></div>
           ) : (
             posts.map((post, index) => (
               <motion.div key={post.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }} style={styles.card}>
@@ -97,7 +98,7 @@ const ManageBlogs = () => {
                 <p style={styles.cardExcerpt}>{post.excerpt || post.content?.substring(0, 150) || ''}</p>
                 <div style={styles.cardMeta}>
                   <span>{post.author || 'Author'}</span>
-                  <span>{formatDate(post.created_at)}</span>
+                  <span>{fmtDate(post.created_at)}</span>
                 </div>
                 <div style={styles.cardFooter}>
                   <span style={styles.statusBadge(post.published)}>{post.published ? 'Published' : 'Draft'}</span>

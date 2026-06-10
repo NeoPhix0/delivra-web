@@ -9,6 +9,7 @@ import { showSuccess, showError } from '../../components/common/ToastNotificatio
 import { deliveryService, categoryService } from '../../services/api';
 import ClientLayout from '../../components/layout/ClientLayout';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
+import { formatPrice } from '../../utils/formatters';
 
 const CreateDelivery = () => {
   const navigate = useNavigate();
@@ -559,23 +560,23 @@ const CreateDelivery = () => {
               <div style={styles.priceInfo}>
                 <div style={styles.priceRow}>
                   <span>📊 Base Price</span>
-                  <span>50 DA</span>
+                  <span>{formatPrice(50)}</span>
                 </div>
                 <div style={styles.priceRow}>
                   <span>📦 Weight (+{formData.weight || 0} kg)</span>
-                  <span>+{Math.round((formData.weight || 0) * 3)} DA</span>
+                  <span>+{formatPrice(Math.round((formData.weight || 0) * 3))}</span>
                 </div>
                 <div style={styles.priceRow}>
                   <span>📍 Distance (est. 3.5 km)</span>
-                  <span>+18 DA</span>
+                  <span>+{formatPrice(18)}</span>
                 </div>
                 <div style={styles.priceRow}>
                   <span>🏷️ Category ({formData.category || '—'})</span>
-                  <span>+{categoryBonus[formData.category] || 5} DA</span>
+                  <span>+{formatPrice(categoryBonus[formData.category] || 5)}</span>
                 </div>
                 <div style={styles.priceRowTotal}>
                   <span>💰 Minimum Price</span>
-                  <span style={styles.totalPrice}>{minPrice} DA</span>
+                  <span style={styles.totalPrice}>{formatPrice(minPrice)}</span>
                 </div>
               </div>
               <p style={styles.pricingNote}>

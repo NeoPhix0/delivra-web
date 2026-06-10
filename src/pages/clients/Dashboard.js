@@ -12,6 +12,7 @@ import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
 import { deliveryService, categoryService, statsService, notificationService } from '../../services/api';
 import { useApiData, useApiPolling } from '../../hooks/useApi';
+import { formatPrice, getStatusLabel, safeStr, formatDate as fmtDate } from '../../utils/formatters';
 
 const recentOrderImages = {
   food:        'https://i.pinimg.com/736x/98/5f/bd/985fbd5ccb14790529a05f41b052cf4d.jpg',
@@ -48,12 +49,13 @@ const Dashboard = () => {
   const activeOrders    = statsData?.active_deliveries    || statsData?.pending_deliveries   || 0;
   const completedOrders = statsData?.completed_deliveries || 0;
 
-  const getCategoryIcon = (c) => ({ food:'🍕', documents:'📄', electronics:'📱', clothing:'👕', other:'📦', groceries:'🛒' }[c] || '📦');
-  const getCategoryName = (c) => ({ food:'Food', documents:'Documents', electronics:'Electronics', clothing:'Clothing', other:'Other', groceries:'Groceries' }[c] || c);
-  const getStatusLabel  = (s) => ({ pending:'Pending', accepted:'Accepted', picked_up:'Picked Up', on_the_way:'On The Way', delivered:'Delivered', cancelled:'Cancelled' }[s] || s);
-  const getStatusColors = (s) => ({ pending:['#FEF3C7','#D97706'], accepted:['#DBEAFE','#2563EB'], picked_up:['#F3E8FF','#7C3AED'], on_the_way:['#FFEDD5','#EA580C'], delivered:['#D1FAE5','#059669'], cancelled:['#FEE2E2','#DC2626'] }[s] || ['#F1F5F9','#64748B']);
-  const formatDate      = (d) => d ? new Date(d).toLocaleDateString('en-US', { month:'short', day:'numeric' }) : '—';
-  const getOrderImage   = (cat) => recentOrderImages[cat?.toLowerCase()] || recentOrderImages.other;
+  const getCategoryIcon = (c) => ({ food:'🍕', documents:'📄', electronics:'📱', clothing:'👕', other:'📦', groceries:'🛒' }[(c||'').toLowerCase()] || '📦');
+  const getCategoryName = (c) => ({ food:'Food', documents:'Documents', electronics:'Electronics', clothing:'Clothing', other:'Other', groceries:'Groceries' }[(c||'').toLowerCase()] || c);
+  const getStatusColors = (s) => {
+    const norm = (s || '').toLowerCase();
+    return ({ pending:['#FEF3C7','#D97706'], accepted:['#DBEAFE','#2563EB'], picked_up:['#F3E8FF','#7C3AED'], in_transit:['#F3E8FF','#7C3AED'], on_the_way:['#FFEDD5','#EA580C'], delivered:['#D1FAE5','#059669'], cancelled:['#FEE2E2','#DC2626'], failed:['#FEE2E2','#DC2626'] })[norm] || ['#F1F5F9','#64748B'];
+  };
+  const getOrderImage   = (cat) => recentOrderImages[(cat||'').toLowerCase()] || recentOrderImages.other;
 
   const deliveriesList = userData?.deliveries || userData || [];
   const recentOrders   = Array.isArray(deliveriesList)
@@ -61,11 +63,11 @@ const Dashboard = () => {
         id: o.id,
         icon: getCategoryIcon(o.category),
         title: getCategoryName(o.category),
-        driver: o.driver?.name || 'No driver',
+        driver: safeStr(o.driver?.name || o.driver_name, 'Unassigned'),
         statusLabel: getStatusLabel(o.status),
         statusColors: getStatusColors(o.status),
-        price: `${o.price || 0} DA`,
-        time: formatDate(o.created_at || o.createdAt),
+        price: formatPrice(o.price || 0),
+        time: fmtDate(o.created_at || o.createdAt),
       }))
     : [];
 

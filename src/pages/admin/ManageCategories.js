@@ -6,6 +6,8 @@ import { showSuccess, showError } from '../../components/common/ToastNotificatio
 import { categoryService } from '../../services/api';
 import AdminLayout from '../../components/layout/AdminLayout';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
+import EmptyState from '../../components/common/EmptyState';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
 
 const availableColors = ['#FF6B35', '#22C55E', '#3B82F6', '#8B5CF6', '#EC4899', '#F59E0B', '#EF4444', '#10B981', '#6366F1', '#14B8A6'];
 
@@ -75,7 +77,7 @@ const ManageCategories = () => {
   };
 
   if (loading) {
-    return (<AdminLayout><div style={styles.loadingContainer}><div style={styles.spinner}></div><p style={styles.loadingText}>Loading categories...</p></div></AdminLayout>);
+    return (<AdminLayout><LoadingSpinner message="Loading categories…" /></AdminLayout>);
   }
 
   return (
@@ -91,7 +93,7 @@ const ManageCategories = () => {
       </motion.div>
 
       {categories.length === 0 ? (
-        <div style={styles.emptyCard}><div style={{ fontSize: 48, marginBottom: 12 }}>🏷️</div><h3>No categories</h3><p style={{ color: '#94A3B8', fontSize: 13 }}>Create your first category</p></div>
+        <EmptyState icon="🏷️" title="No categories yet" message="Create your first delivery category to get started." action={handleAddCategory} actionLabel="Add Category" />
       ) : (
         <div style={styles.categoriesWrapper}>
           <div style={styles.categoriesGrid}>

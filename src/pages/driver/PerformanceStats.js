@@ -10,6 +10,7 @@ import { statsService } from '../../services/api';
 import { showError } from '../../components/common/ToastNotifications';
 import DashboardShell from '../../components/layout/DashboardShell';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
+import { formatPrice } from '../../utils/formatters';
 
 const DEFAULT_STATS = {
   active_deliveries: 0,
@@ -114,7 +115,7 @@ const PerformanceStats = () => {
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} style={styles.earningsCard}>
         <h3 style={styles.cardTitle}>Earnings Summary</h3>
-        <div style={styles.earningsRow}><div style={styles.earningsLabel}>Total Earnings</div><div style={styles.earningsValue}>{stats.total_earnings || 0} DA</div></div>
+        <div style={styles.earningsRow}><div style={styles.earningsLabel}>Total Earnings</div><div style={styles.earningsValue}>{formatPrice(stats.total_earnings || 0)}</div></div>
       </motion.div>
     </div>
     </DashboardShell>

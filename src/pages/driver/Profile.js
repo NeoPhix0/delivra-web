@@ -1,47 +1,66 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { FaUser, FaEnvelope, FaPhone, FaCalendarAlt, FaSignOutAlt } from 'react-icons/fa';
+import { FaUser, FaEnvelope, FaPhone, FaCalendarAlt, FaSignOutAlt, FaEdit, FaSave, FaTimes } from 'react-icons/fa';
 import Avatar from 'react-avatar';
-import { showSuccess } from '../../components/common/ToastNotifications';
+import { showSuccess, showError } from '../../components/common/ToastNotifications';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
 import { driverService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import DashboardShell from '../../components/layout/DashboardShell';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
+import { formatDate } from '../../utils/formatters';
 
 const DriverProfile = () => {
   const navigate = useNavigate();
   const [userData, setUserData] = useState({ name: '', email: '', phone: '', avatar: '👤', joinDate: '' });
   const [loading, setLoading] = useState(true);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editData, setEditData] = useState({ name: '', phone: '' });
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const fetchProfile = async () => {
       try {
         const response = await driverService.getProfile();
         const profile = response.profile || response;
-        setUserData({
+        const data = {
           name: profile.full_name || localStorage.getItem('userName') || 'Driver',
           email: profile.email || localStorage.getItem('userEmail') || '',
-          phone: profile.phone || '+213 555 123 456',
+          phone: profile.phone || '',
           avatar: profile.avatar || '👤',
-          joinDate: profile.created_at 
-            ? new Date(profile.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-            : 'January 2024'
-        });
+          joinDate: profile.created_at ? formatDate(profile.created_at) : 'January 2024'
+        };
+        setUserData(data);
+        setEditData({ name: data.name, phone: data.phone });
       } catch {
-        setUserData({
+        const data = {
           name: localStorage.getItem('userName') || 'Driver',
           email: localStorage.getItem('userEmail') || '',
-          phone: localStorage.getItem('userPhone') || '+213 555 123 456',
+          phone: localStorage.getItem('userPhone') || '',
           avatar: '👤',
           joinDate: 'January 2024'
-        });
+        };
+        setUserData(data);
+        setEditData({ name: data.name, phone: data.phone });
       } finally { setLoading(false); }
     };
     fetchProfile();
   }, []);
+
+  const handleSave = async () => {
+    if (!editData.name.trim()) { showError('Name is required'); return; }
+    setSaving(true);
+    try {
+      await driverService.updateProfile({ full_name: editData.name, phone: editData.phone });
+      setUserData(prev => ({ ...prev, name: editData.name, phone: editData.phone }));
+      localStorage.setItem('userName', editData.name);
+      setIsEditing(false);
+      showSuccess('Profile updated successfully');
+    } catch { showError('Failed to update profile'); }
+    finally { setSaving(false); }
+  };
 
   const { logout } = useAuth();
   const handleLogout = () => { logout(); navigate('/login'); };
@@ -80,10 +99,37 @@ const DriverProfile = () => {
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} style={styles.infoSection}>
-        <h3 style={styles.sectionTitle}>Personal Information</h3>
-        <div style={styles.infoRow}><div style={styles.infoLabel}><FaUser size={16} color="#FF6B35" /> Full Name</div><div style={styles.infoValue}>{userData.name}</div></div>
-        <div style={styles.infoRow}><div style={styles.infoLabel}><FaEnvelope size={16} color="#FF6B35" /> Email</div><div style={styles.infoValue}>{userData.email}</div></div>
-        <div style={styles.infoRow}><div style={styles.infoLabel}><FaPhone size={16} color="#FF6B35" /> Phone</div><div style={styles.infoValue}>{userData.phone}</div></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+          <h3 style={{ ...styles.sectionTitle, marginBottom: 0 }}>Personal Information</h3>
+          {!isEditing ? (
+            <button onClick={() => setIsEditing(true)} style={styles.editBtn}><FaEdit size={13} /> Edit</button>
+          ) : (
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button onClick={() => setIsEditing(false)} style={styles.cancelBtn}><FaTimes size={13} /></button>
+              <button onClick={handleSave} disabled={saving} style={styles.saveBtn}><FaSave size={13} /> {saving ? 'Saving…' : 'Save'}</button>
+            </div>
+          )}
+        </div>
+
+        {isEditing ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={styles.fieldGroup}>
+              <label style={styles.fieldLabel}><FaUser size={13} color="#FF6B35" /> Full Name</label>
+              <input value={editData.name} onChange={e => setEditData(p => ({ ...p, name: e.target.value }))} style={styles.input} placeholder="Full name" />
+            </div>
+            <div style={styles.fieldGroup}>
+              <label style={styles.fieldLabel}><FaPhone size={13} color="#FF6B35" /> Phone</label>
+              <input value={editData.phone} onChange={e => setEditData(p => ({ ...p, phone: e.target.value }))} style={styles.input} placeholder="+213 555 000 000" />
+            </div>
+            <div style={styles.infoRow}><div style={styles.infoLabel}><FaEnvelope size={16} color="#FF6B35" /> Email</div><div style={styles.infoValue}>{userData.email}</div></div>
+          </div>
+        ) : (
+          <>
+            <div style={styles.infoRow}><div style={styles.infoLabel}><FaUser size={16} color="#FF6B35" /> Full Name</div><div style={styles.infoValue}>{userData.name || '—'}</div></div>
+            <div style={styles.infoRow}><div style={styles.infoLabel}><FaEnvelope size={16} color="#FF6B35" /> Email</div><div style={styles.infoValue}>{userData.email || '—'}</div></div>
+            <div style={styles.infoRow}><div style={styles.infoLabel}><FaPhone size={16} color="#FF6B35" /> Phone</div><div style={styles.infoValue}>{userData.phone || '—'}</div></div>
+          </>
+        )}
       </motion.div>
 
       <motion.button initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={handleLogout} style={styles.logoutBtn}><FaSignOutAlt size={18} /> Logout</motion.button>
@@ -109,6 +155,12 @@ const styles = {
   infoLabel: { color: '#666', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' },
   infoValue: { color: '#1A1A2E', fontSize: '14px', fontWeight: '500' },
   logoutBtn: { width: '100%', background: '#FF4444', color: 'white', border: 'none', padding: '14px', borderRadius: '40px', fontSize: '16px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' },
+  editBtn: { display: 'flex', alignItems: 'center', gap: 6, padding: '7px 16px', background: 'rgba(255,107,53,0.08)', border: '1px solid rgba(255,107,53,0.2)', color: '#FF6B35', borderRadius: 30, fontSize: 13, fontWeight: 600, cursor: 'pointer' },
+  saveBtn: { display: 'flex', alignItems: 'center', gap: 6, padding: '7px 16px', background: 'linear-gradient(135deg,#FF6B35,#E85D2E)', border: 'none', color: 'white', borderRadius: 30, fontSize: 13, fontWeight: 600, cursor: 'pointer', opacity: 1 },
+  cancelBtn: { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, background: '#F1F5F9', border: 'none', color: '#64748B', borderRadius: '50%', cursor: 'pointer' },
+  fieldGroup: { display: 'flex', flexDirection: 'column', gap: 6 },
+  fieldLabel: { fontSize: 12, fontWeight: 600, color: '#64748B', display: 'flex', alignItems: 'center', gap: 6 },
+  input: { padding: '10px 14px', border: '1.5px solid rgba(0,0,0,0.1)', borderRadius: 12, fontSize: 14, color: '#1A1A2E', background: '#fff', outline: 'none', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box' },
 };
 
 export default DriverProfile;

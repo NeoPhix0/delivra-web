@@ -8,14 +8,19 @@ import {
 } from 'react-icons/fa';
 import { adminService } from '../../services/api';
 import AdminLayout from '../../components/layout/AdminLayout';
+import { formatPrice, formatDate as fmtDate, getStatusLabel, safeStr } from '../../utils/formatters';
 
 const getStatusStyle = (status) => {
-  switch (status) {
+  const norm = (status || '').toLowerCase();
+  switch (norm) {
     case 'pending':    return { bg:'#FEF3C7', text:'#D97706', icon:<FaClock size={10}/> };
     case 'accepted':   return { bg:'#DBEAFE', text:'#2563EB', icon:<FaCheckCircle size={10}/> };
+    case 'picked_up':
+    case 'in_transit':
     case 'on_the_way': return { bg:'#FFEDD5', text:'#EA580C', icon:<FaTruck size={10}/> };
     case 'delivered':  return { bg:'#D1FAE5', text:'#059669', icon:<FaCheckCircle size={10}/> };
-    case 'cancelled':  return { bg:'#FEE2E2', text:'#DC2626', icon:<FaTimesCircle size={10}/> };
+    case 'cancelled':
+    case 'failed':     return { bg:'#FEE2E2', text:'#DC2626', icon:<FaTimesCircle size={10}/> };
     default:           return { bg:'#F3F4F6', text:'#6B7280', icon:<FaClock size={10}/> };
   }
 };
@@ -26,7 +31,6 @@ const getRoleStyle = (role) => {
   return { bg:'#D1FAE5', color:'#059669' };
 };
 
-const formatDate = (d) => d ? new Date(d).toLocaleDateString('en-US', { day:'numeric', month:'short' }) : '—';
 const formatId   = (id) => id ? `#${id.slice(0,8).toUpperCase()}` : '—';
 
 const AdminDashboard = () => {
@@ -82,7 +86,7 @@ const AdminDashboard = () => {
     { lbl:'Users',     val:stats?.total_users    ?? 0, icon:<FaUsers        size={22} color="#FF6B35"/>, bg:'rgba(255,107,53,0.1)', color:'#FF6B35' },
     { lbl:'Drivers',   val:stats?.total_drivers   ?? 0, icon:<FaTruck        size={22} color="#22C55E"/>, bg:'rgba(34,197,94,0.1)',  color:'#22C55E' },
     { lbl:'Orders',    val:stats?.total_deliveries ?? 0, icon:<FaBox          size={22} color="#3B82F6"/>, bg:'rgba(59,130,246,0.1)', color:'#3B82F6' },
-    { lbl:'Revenue (DA)',  val:(stats?.total_earnings ?? 0).toLocaleString('en-US'), icon:<FaMoneyBillWave size={22} color="#8B5CF6"/>, bg:'rgba(139,92,246,0.1)', color:'#8B5CF6' },
+    { lbl:'Revenue (DA)',  val:formatPrice(stats?.total_earnings ?? 0), icon:<FaMoneyBillWave size={22} color="#8B5CF6"/>, bg:'rgba(139,92,246,0.1)', color:'#8B5CF6' },
   ];
 
   return (
@@ -170,15 +174,15 @@ const AdminDashboard = () => {
                           transition={{ delay:0.25 + idx*0.04 }}
                         >
                           <td><span className="dash-table-id">{formatId(order.id)}</span></td>
-                          <td>{order.client?.full_name || order.client_name || '—'}</td>
-                          <td>{order.driver?.full_name || order.driver_name || '—'}</td>
-                          <td><span className="dash-table-amt">{order.price ? `${Number(order.price).toLocaleString('en-US')} DA` : '—'}</span></td>
+                          <td>{safeStr(order.client?.full_name || order.client_name)}</td>
+                          <td>{safeStr(order.driver?.full_name || order.driver_name)}</td>
+                          <td><span className="dash-table-amt">{order.price ? formatPrice(order.price) : '—'}</span></td>
                           <td>
                             <span className="dash-badge" style={{ background:s.bg, color:s.text }}>
-                              {s.icon}&nbsp;{order.status}
+                              {s.icon}&nbsp;{getStatusLabel(order.status)}
                             </span>
                           </td>
-                          <td>{formatDate(order.created_at)}</td>
+                          <td>{fmtDate(order.created_at)}</td>
                         </motion.tr>
                       );
                     })}

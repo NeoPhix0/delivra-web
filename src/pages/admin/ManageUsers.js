@@ -7,6 +7,9 @@ import AdminLayout from '../../components/layout/AdminLayout';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
+import EmptyState from '../../components/common/EmptyState';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
+import { formatDate as fmtDate } from '../../utils/formatters';
 
 const roleBadgeVariant = (role) => {
   if (role === 'admin') return 'error';
@@ -84,10 +87,7 @@ const ManageUsers = () => {
   if (loading) {
     return (
       <AdminLayout>
-        <div style={styles.loadingContainer}>
-          <div className="dash-spinner"></div>
-          <p className="dash-loading-text">Loading users...</p>
-        </div>
+        <LoadingSpinner message="Loading users…" />
       </AdminLayout>
     );
   }
@@ -122,7 +122,7 @@ const ManageUsers = () => {
               const displayName = user.full_name || 'User';
               const userRole = (user.role || '').toLowerCase();
               const isActive = user.is_active !== false;
-              const joinedDate = user.created_at ? new Date(user.created_at).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+              const joinedDate = fmtDate(user.created_at);
               return (
                 <motion.div key={user.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ delay: idx * 0.04 }}>
                   <Card variant="outlined">
@@ -149,7 +149,7 @@ const ManageUsers = () => {
               );
             })}
           </AnimatePresence>
-          {filteredUsers.length === 0 && <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--ds-muted)' }}>No users found.</div>}
+          {filteredUsers.length === 0 && <EmptyState icon="👥" title="No users found" message={searchTerm ? `No users matching "${searchTerm}"` : 'No users have been registered yet.'} />}
         </div>
       </div>
 
