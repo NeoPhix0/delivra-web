@@ -1,64 +1,66 @@
 /**
- * User Service — Real API calls for user profile
- * Uses httpClient to communicate with delivra-api
+ * User Service — Appels API réels pour le profil utilisateur
+ * Utilise httpClient pour communiquer avec delivra-api
+ * Toutes les réponses snake_case sont converties en camelCase via adaptKeys()
  */
 
 import httpClient from './httpClient';
-
-function mapUser(apiUser) {
-  if (!apiUser) return null;
-  return {
-    id: apiUser.id,
-    full_name: apiUser.full_name || apiUser.fullName || '',
-    email: apiUser.email || '',
-    phone: apiUser.phone || '',
-    profile_picture: apiUser.profile_picture || apiUser.avatar || null,
-    created_at: apiUser.created_at || apiUser.createdAt || new Date().toISOString(),
-    role: apiUser.role || '',
-    isActive: apiUser.isActive,
-    emailVerified: apiUser.emailVerified,
-  };
-}
-
-function extractUser(response) {
-  if (response.data) return response.data;
-  if (response.user) return response.user;
-  return response;
-}
+import { adaptKeys } from '../utils/formatters';
 
 const userService = {
+  /**
+   * Récupère le profil de l'utilisateur connecté
+   * GET /users/profile
+   */
   async getProfile() {
     const response = await httpClient.get('/users/profile');
-    const rawUser = extractUser(response);
-    const user = mapUser(rawUser);
-    return { user };
+    return adaptKeys(response);
   },
 
+  /**
+   * Met à jour le profil de l'utilisateur
+   * PUT /users/profile
+   */
   async updateProfile(data) {
     const payload = {};
-    if (data.full_name !== undefined) payload.fullName = data.full_name;
-    if (data.phone !== undefined) payload.phone = data.phone;
-    if (data.avatar !== undefined) payload.avatar = data.avatar;
+    if (data.fullName || data.full_name) payload.fullName = data.fullName || data.full_name;
+    if (data.phone) payload.phone = data.phone;
+    if (data.avatar) payload.avatar = data.avatar;
+
     const response = await httpClient.put('/users/profile', payload);
-    return { message: response.message || 'Profile updated' };
+    return adaptKeys(response);
   },
 
+  /**
+   * Upload de photo de profil
+   * POST /users/profile-picture
+   */
   async uploadProfilePicture(formData) {
-    const response = await httpClient.post('/users/profile-picture', formData, { isFormData: true });
-    return { url: response.url || 'https://via.placeholder.com/150' };
-  },
-
-  async changePassword(current_password, new_password) {
-    const response = await httpClient.put('/users/change-password', {
-      oldPassword: current_password,
-      newPassword: new_password,
+    const response = await httpClient.post('/users/profile-picture', formData, {
+      isFormData: true,
     });
-    return { message: response.message || 'Password changed' };
+    return response;
   },
 
+  /**
+   * Change le mot de passe
+   * PUT /users/change-password
+   */
+  async changePassword(oldPassword, newPassword) {
+    const response = await httpClient.put('/users/change-password', {
+      oldPassword,
+      newPassword,
+    });
+    return response;
+  },
+
+  /**
+   * Supprime le compte utilisateur
+   * DELETE /users/account
+   */
   async deleteAccount() {
     const response = await httpClient.delete('/users/account');
-    return { message: response.message || 'Account deleted' };
+    return response;
   },
 };
 

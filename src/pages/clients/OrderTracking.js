@@ -9,6 +9,34 @@ import {
 import { showSuccess, showError } from '../../components/common/ToastNotifications';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
+import { deliveryService } from '../../services/api';
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+
+// Fix Leaflet default icon
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+});
+
+// Custom icons
+const pickupIcon = new L.Icon({
+  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+});
+const deliveryIcon = new L.Icon({
+  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+});
 
 const OrderTracking = () => {
   const navigate = useNavigate();
@@ -25,16 +53,18 @@ const OrderTracking = () => {
   ];
 
   useEffect(() => {
-    const storedOrders = localStorage.getItem('orders');
-    if (storedOrders) {
-      const allOrders = JSON.parse(storedOrders);
-      const currentOrder = allOrders.find(o => o.id === orderId);
-      if (currentOrder) {
-        setOrder(currentOrder);
-        setCurrentStatus(currentOrder.status || 'pending');
+    const fetchOrder = async () => {
+      try {
+        const data = await deliveryService.getDeliveryById(orderId);
+        setOrder(data);
+        setCurrentStatus(data.status?.toLowerCase() || 'pending');
+      } catch (error) {
+        console.error('Failed to load order:', error);
+      } finally {
+        setTimeout(() => setLoading(false), 500);
       }
-    }
-    setTimeout(() => setLoading(false), 1000);
+    };
+    if (orderId) fetchOrder();
   }, [orderId]);
 
   const getStatusIndex = () => statusSteps.findIndex(step => step.key === currentStatus);
@@ -210,7 +240,36 @@ const OrderTracking = () => {
         style={styles.section}
       >
         <h2 style={styles.sectionTitle}>Live Tracking</h2>
-        <div style={styles.mapContainer}>
+        {order?.pickupLat && order?.pickupLng ? (
+          <div style={{ height: '300px', borderRadius: '12px', overflow: 'hidden' }}>
+            <MapContainer
+              center={[order.pickupLat, order.pickupLng]}
+              zoom={13}
+              style={{ height: '100%', width: '100%' }}
+            >
+              <TileLayer
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+              />
+              {order?.pickupLat && order?.pickupLng && (
+                <Marker
+                  position={[order.pickupLat, order.pickupLng]}
+                  icon={pickupIcon}
+                >
+                  <Popup>📦 Pickup: {order.pickupAddress}</Popup>
+                </Marker>
+              )}
+              {order?.deliveryLat && order?.deliveryLng && (
+                <Marker
+                  position={[order.deliveryLat, order.deliveryLng]}
+                  icon={deliveryIcon}
+                >
+                  <Popup>🏠 Delivery: {order.deliveryAddress}</Popup>
+                </Marker>
+              )}
+            </MapContainer>
+          </div>
+        ) : (
           <div style={styles.mapPlaceholder}>
             <div style={styles.mapIcon}>🗺️</div>
             <p style={styles.mapText}>
@@ -220,19 +279,8 @@ const OrderTracking = () => {
               {!isCancelled && currentStatus === 'onTheWay' && 'Driver is heading to your delivery address'}
               {!isCancelled && currentStatus === 'delivered' && 'Package delivered successfully!'}
             </p>
-            <div style={styles.locationInfo}>
-              <div style={styles.locationPoint}>
-                <FaMapMarkerAlt size={14} color="#FF6B35" />
-                <span>Pickup: {order.deliveryRequest?.pickupAddress?.substring(0, 30)}...</span>
-              </div>
-              <div style={styles.locationLine}></div>
-              <div style={styles.locationPoint}>
-                <FaMapMarkerAlt size={14} color="#4CAF50" />
-                <span>Delivery: {order.deliveryRequest?.deliveryAddress?.substring(0, 30)}...</span>
-              </div>
-            </div>
           </div>
-        </div>
+        )}
       </motion.div>
 
       {/* Action Buttons */}

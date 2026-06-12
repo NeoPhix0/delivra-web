@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from './components/common/ProtectedRoute';
+import PublicRoute from './components/common/PublicRoute';
 import SiteLayout from './components/layout/SiteLayout';
 
 // Pages Publiques
@@ -48,16 +49,16 @@ function AppRoutes() {
     <BrowserRouter>
       <Routes>
         <Route element={<SiteLayout />}>
-          <Route path="/" element={<SplashScreen />} />
-          <Route path="/onboarding" element={<Onboarding />} />
-          <Route path="/welcome" element={<Welcome />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/blog" element={<Blog />} />
-          <Route path="/docs" element={<Docs />} />
-          <Route path="/pricing" element={<Pricing />} />
-          <Route path="/reviews" element={<Reviews />} />
-          <Route path="/contact" element={<Contact />} />
+          <Route path="/" element={<PublicRoute><SplashScreen /></PublicRoute>} />
+          <Route path="/onboarding" element={<PublicRoute><Onboarding /></PublicRoute>} />
+          <Route path="/welcome" element={<PublicRoute><Welcome /></PublicRoute>} />
+          <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+          <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+          <Route path="/blog" element={<PublicRoute><Blog /></PublicRoute>} />
+          <Route path="/docs" element={<PublicRoute><Docs /></PublicRoute>} />
+          <Route path="/pricing" element={<PublicRoute><Pricing /></PublicRoute>} />
+          <Route path="/reviews" element={<PublicRoute><Reviews /></PublicRoute>} />
+          <Route path="/contact" element={<PublicRoute><Contact /></PublicRoute>} />
 
           <Route path="/client/dashboard" element={<ProtectedRoute role="client"><Dashboard /></ProtectedRoute>} />
           <Route path="/client/create-delivery" element={<ProtectedRoute role="client"><CreateDelivery /></ProtectedRoute>} />

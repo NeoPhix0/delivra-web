@@ -1,68 +1,99 @@
 /**
- * Hooks Socket.io — Connexion temps réel
- * Utilise le socketService pour les events en temps réel
+ * MOCK SOCKET HOOKS - Placeholder pour nouvelle intégration backend
+ * TODO: Remplacer par nouvelle implémentation avec nouvelle API
  */
 
 import { useEffect, useState, useCallback } from 'react';
 import socketService from '../services/socketService';
 
-/**
- * Hook principal de connexion Socket.io
- * Se connecte automatiquement avec le token JWT
- */
 export const useSocket = (token, userId) => {
   const [isConnected, setIsConnected] = useState(false);
   const [error, setError] = useState(null);
+  const [notifications, setNotifications] = useState([]);
 
+  // Connect to Socket.io server
   const connect = useCallback(async () => {
-    if (!token || !userId) return;
+    if (!token || !userId) {
+      console.warn('⚠️ Cannot connect: missing token or userId');
+      return;
+    }
+
     try {
       setError(null);
       await socketService.connect(token, userId);
       setIsConnected(true);
     } catch (err) {
+      console.error('❌ Socket connection error:', err);
       setError(err.message);
       setIsConnected(false);
     }
   }, [token, userId]);
 
+  // Disconnect from Socket.io server
   const disconnect = useCallback(() => {
     socketService.disconnect();
     setIsConnected(false);
   }, []);
 
+  // Join delivery room for real-time tracking
   const joinDelivery = useCallback((deliveryId) => {
     socketService.joinDelivery(deliveryId);
   }, []);
 
+  // Leave delivery room
   const leaveDelivery = useCallback((deliveryId) => {
     socketService.leaveDelivery(deliveryId);
   }, []);
 
+  // Update driver location (for drivers)
   const updateLocation = useCallback((deliveryId, lat, lng) => {
     socketService.updateLocation(deliveryId, lat, lng);
   }, []);
 
+  // Listen for notifications
   useEffect(() => {
-    if (token && userId) connect();
-    return () => disconnect();
+    const handleNotification = (data) => {
+      setNotifications(prev => [data.notification, ...prev]);
+    };
+
+    const handlePendingNotifications = (data) => {
+      setNotifications(prev => [...data.notifications, ...prev]);
+    };
+
+    socketService.onNotification(handleNotification);
+    socketService.on('pending_notifications', handlePendingNotifications);
+
+    return () => {
+      socketService.offNotification(handleNotification);
+      socketService.off('pending_notifications', handlePendingNotifications);
+    };
+  }, []);
+
+  // Auto-connect when token or userId changes
+  useEffect(() => {
+    if (token && userId) {
+      connect();
+    }
+
+    return () => {
+      disconnect();
+    };
   }, [token, userId, connect, disconnect]);
 
   return {
     isConnected,
     error,
+    notifications,
     connect,
     disconnect,
     joinDelivery,
     leaveDelivery,
     updateLocation,
+    clearNotifications: () => setNotifications([])
   };
 };
 
-/**
- * Hook de suivi de livraison en temps réel
- * Rejoint la room delivery:{deliveryId} et écoute les events
- */
+// Hook for delivery tracking
 export const useDeliveryTracking = (deliveryId) => {
   const [deliveryStatus, setDeliveryStatus] = useState(null);
   const [driverLocation, setDriverLocation] = useState(null);
@@ -71,121 +102,90 @@ export const useDeliveryTracking = (deliveryId) => {
   useEffect(() => {
     if (!deliveryId) return;
 
+    // Listen for delivery status updates
     const handleStatusUpdate = (data) => {
       if (data.deliveryId === deliveryId) {
         setDeliveryStatus({
           status: data.status,
           timestamp: data.timestamp,
+          driverId: data.driverId,
+          driverInfo: data.driverInfo
         });
+
+        if (data.driverInfo) {
+          setDriverInfo(data.driverInfo);
+        }
       }
     };
 
+    // Listen for driver location updates
     const handleLocationUpdate = (data) => {
       if (data.deliveryId === deliveryId) {
         setDriverLocation({
           lat: data.lat,
           lng: data.lng,
-          timestamp: data.timestamp,
+          timestamp: data.timestamp
         });
       }
     };
 
+    // Listen for driver assignment
     const handleDriverAssigned = (data) => {
       if (data.deliveryId === deliveryId) {
-        setDriverInfo(data.driverInfo || null);
+        setDriverInfo(data.driverInfo);
         setDeliveryStatus(prev => ({
-          ...(prev || {}),
+          ...prev,
           driverId: data.driverId,
+          driverInfo: data.driverInfo
         }));
       }
     };
 
-    // Enregistrer les listeners
-    socketService.on('delivery:status_updated', handleStatusUpdate);
-    socketService.on('driver:location_updated', handleLocationUpdate);
-    socketService.on('delivery:assigned', handleDriverAssigned);
+    // Register callbacks
+    socketService.onDeliveryUpdate(deliveryId, handleStatusUpdate);
+    socketService.on('driver_location', handleLocationUpdate);
+    socketService.on('driver_assigned', handleDriverAssigned);
 
-    // Rejoindre la room
+    // Join delivery room
     socketService.joinDelivery(deliveryId);
 
     return () => {
-      socketService.off('delivery:status_updated', handleStatusUpdate);
-      socketService.off('driver:location_updated', handleLocationUpdate);
-      socketService.off('delivery:assigned', handleDriverAssigned);
+      socketService.offDeliveryUpdate(deliveryId);
       socketService.leaveDelivery(deliveryId);
     };
   }, [deliveryId]);
 
-  return { deliveryStatus, driverLocation, driverInfo };
-};
-
-/**
- * Hook pour les chauffeurs — recevoir les nouvelles demandes
- */
-export const useDriverDeliveryRequests = () => {
-  const [deliveryRequests, setDeliveryRequests] = useState([]);
-  const [removedIds, setRemovedIds] = useState([]);
-
-  useEffect(() => {
-    const handleNewRequest = (data) => {
-      if (data && data.delivery) {
-        setDeliveryRequests(prev => [data.delivery, ...prev]);
-      }
-    };
-
-    const handleCancelled = (data) => {
-      if (data && data.deliveryId) {
-        setRemovedIds(prev => [...prev, data.deliveryId]);
-      }
-    };
-
-    socketService.on('delivery:new_request', handleNewRequest);
-    socketService.on('delivery:cancelled', handleCancelled);
-
-    return () => {
-      socketService.off('delivery:new_request', handleNewRequest);
-      socketService.off('delivery:cancelled', handleCancelled);
-    };
-  }, []);
-
-  const removeRequest = useCallback((id) => {
-    setRemovedIds(prev => [...prev, id]);
-  }, []);
-
   return {
-    deliveryRequests: deliveryRequests.filter(r => !removedIds.includes(r.id)),
-    removeRequest,
+    deliveryStatus,
+    driverLocation,
+    driverInfo
   };
 };
 
-/**
- * Hook pour les notifications en temps réel
- */
-export const useNotifications = () => {
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+// Hook for drivers to receive new delivery requests
+export const useDriverDeliveryRequests = () => {
+  const [deliveryRequests, setDeliveryRequests] = useState([]);
 
   useEffect(() => {
-    const handleNewNotification = (data) => {
-      if (data && data.notification) {
-        setNotifications(prev => [data.notification, ...prev]);
-        setUnreadCount(prev => prev + 1);
-      }
+    const handleNewDeliveryRequest = (data) => {
+      setDeliveryRequests(prev => [data.delivery, ...prev]);
     };
 
-    socketService.on('notification:new', handleNewNotification);
+    socketService.on('new_delivery_request', handleNewDeliveryRequest);
 
     return () => {
-      socketService.off('notification:new', handleNewNotification);
+      socketService.off('new_delivery_request', handleNewDeliveryRequest);
     };
   }, []);
 
-  const clearNotifications = useCallback(() => {
-    setNotifications([]);
-    setUnreadCount(0);
+  const removeRequest = useCallback((deliveryId) => {
+    setDeliveryRequests(prev => prev.filter(req => req.id !== deliveryId));
   }, []);
 
-  return { notifications, unreadCount, clearNotifications };
+  return {
+    deliveryRequests,
+    removeRequest
+  };
 };
 
 export default useSocket;

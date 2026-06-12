@@ -9,7 +9,6 @@ import { showSuccess, showError } from '../../components/common/ToastNotificatio
 import { deliveryService, categoryService } from '../../services/api';
 import ClientLayout from '../../components/layout/ClientLayout';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
-import { formatPrice } from '../../utils/formatters';
 
 const CreateDelivery = () => {
   const navigate = useNavigate();
@@ -186,10 +185,12 @@ const CreateDelivery = () => {
         }
       }
 
-      // Get category ID from category name (for demo, use first available category)
+      // Get category ID from category name
       const categories = await categoryService.getAllCategories();
-      const selectedCategory = categories.categories.find(cat => 
-        cat.name.toLowerCase() === formData.category.toLowerCase()
+      console.log('Categories RAW:', JSON.stringify(categories, null, 2));
+      const categoriesList = categories.categories || (Array.isArray(categories) ? categories : []) || [];
+      const selectedCategory = categoriesList.find(cat => 
+        (cat.name || '').toLowerCase() === (formData.category || '').toLowerCase()
       );
       
       if (!selectedCategory) {
@@ -198,7 +199,7 @@ const CreateDelivery = () => {
       }
 
       const deliveryData = {
-        category_id: selectedCategory.id,
+        categoryId: Number(selectedCategory.id),
         pickup_address: formData.pickupAddress,
         pickup_contact_name: 'Customer',
         pickup_contact_phone: formData.pickupPhone || '+213555000000',
@@ -560,23 +561,23 @@ const CreateDelivery = () => {
               <div style={styles.priceInfo}>
                 <div style={styles.priceRow}>
                   <span>📊 Base Price</span>
-                  <span>{formatPrice(50)}</span>
+                  <span>50 DA</span>
                 </div>
                 <div style={styles.priceRow}>
                   <span>📦 Weight (+{formData.weight || 0} kg)</span>
-                  <span>+{formatPrice(Math.round((formData.weight || 0) * 3))}</span>
+                  <span>+{Math.round((formData.weight || 0) * 3)} DA</span>
                 </div>
                 <div style={styles.priceRow}>
                   <span>📍 Distance (est. 3.5 km)</span>
-                  <span>+{formatPrice(18)}</span>
+                  <span>+18 DA</span>
                 </div>
                 <div style={styles.priceRow}>
                   <span>🏷️ Category ({formData.category || '—'})</span>
-                  <span>+{formatPrice(categoryBonus[formData.category] || 5)}</span>
+                  <span>+{categoryBonus[formData.category] || 5} DA</span>
                 </div>
                 <div style={styles.priceRowTotal}>
                   <span>💰 Minimum Price</span>
-                  <span style={styles.totalPrice}>{formatPrice(minPrice)}</span>
+                  <span style={styles.totalPrice}>{minPrice} DA</span>
                 </div>
               </div>
               <p style={styles.pricingNote}>

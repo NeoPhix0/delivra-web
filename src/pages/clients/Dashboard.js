@@ -12,7 +12,6 @@ import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
 import { deliveryService, categoryService, statsService, notificationService } from '../../services/api';
 import { useApiData, useApiPolling } from '../../hooks/useApi';
-import { formatPrice, getStatusLabel, safeStr, formatDate as fmtDate } from '../../utils/formatters';
 
 const recentOrderImages = {
   food:        'https://i.pinimg.com/736x/98/5f/bd/985fbd5ccb14790529a05f41b052cf4d.jpg',
@@ -27,10 +26,11 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const userId = localStorage.getItem('userId') || 'current-user';
 
-  const { data: userData }       = useApiData(() => deliveryService.getDeliveryHistory(userId), [userId]);
-  const { data: categoriesData } = useApiData(categoryService.getPopularCategories, []);
-  const { data: statsData }      = useApiData(statsService.getUserStats, []);
-  const { data: unreadCountData } = useApiPolling(notificationService.getUnreadCount, 15000, []);
+  const { data: userData }       = useApiData(deliveryService.getDeliveryHistory, []);
+  const { data: categoriesData } = useApiData(categoryService.getAllCategories, []);
+  if (categoriesData) console.log('Categories RAW:', JSON.stringify(categoriesData, null, 2));
+  const { data: statsData }      = useApiData(() => statsService.getUserStats(userId), [userId]);
+  const { data: unreadCountData } = useApiPolling(() => notificationService.getUnreadCount(userId), 15000, [userId]);
 
   const [userName]  = useState(localStorage.getItem('userName') || 'User');
   const [userAvatar] = useState(localStorage.getItem('userEmail') || 'user@delivra.com');
@@ -46,44 +46,62 @@ const Dashboard = () => {
   }, []);
 
   const notificationCount = unreadCountData?.count || 0;
-  const activeOrders    = statsData?.active_deliveries    || statsData?.pending_deliveries   || 0;
-  const completedOrders = statsData?.completed_deliveries || 0;
+  const activeOrders    = statsData?.activeOrders || statsData?.active_orders || 0;
+  const completedOrders = statsData?.completedOrders || statsData?.completed_orders || 0;
 
-  const getCategoryIcon = (c) => ({ food:'🍕', documents:'📄', electronics:'📱', clothing:'👕', other:'📦', groceries:'🛒' }[(c||'').toLowerCase()] || '📦');
-  const getCategoryName = (c) => ({ food:'Food', documents:'Documents', electronics:'Electronics', clothing:'Clothing', other:'Other', groceries:'Groceries' }[(c||'').toLowerCase()] || c);
-  const getStatusColors = (s) => {
-    const norm = (s || '').toLowerCase();
-    return ({ pending:['#FEF3C7','#D97706'], accepted:['#DBEAFE','#2563EB'], picked_up:['#F3E8FF','#7C3AED'], in_transit:['#F3E8FF','#7C3AED'], on_the_way:['#FFEDD5','#EA580C'], delivered:['#D1FAE5','#059669'], cancelled:['#FEE2E2','#DC2626'], failed:['#FEE2E2','#DC2626'] })[norm] || ['#F1F5F9','#64748B'];
-  };
-  const getOrderImage   = (cat) => recentOrderImages[(cat||'').toLowerCase()] || recentOrderImages.other;
+  const getCategoryIcon = (c) => ({ food:'🍕', documents:'📄', electronics:'📱', clothing:'👕', other:'📦', groceries:'🛒' }[c] || '📦');
+  const getCategoryName = (c) => ({ food:'Food', documents:'Documents', electronics:'Electronics', clothing:'Clothing', other:'Other', groceries:'Groceries' }[c] || c);
+  const getStatusLabel  = (s) => ({ pending:'Pending', accepted:'Accepted', picked_up:'Picked Up', on_the_way:'On the Way', delivered:'Delivered', cancelled:'Cancelled' }[s] || s);
+  const getStatusColors = (s) => ({ pending:['#FEF3C7','#D97706'], accepted:['#DBEAFE','#2563EB'], picked_up:['#F3E8FF','#7C3AED'], on_the_way:['#FFEDD5','#EA580C'], delivered:['#D1FAE5','#059669'], cancelled:['#FEE2E2','#DC2626'] }[s] || ['#F1F5F9','#64748B']);
+  const formatDate      = (d) => d ? new Date(d).toLocaleDateString('en-US', { month:'short', day:'numeric' }) : '—';
+  const getOrderImage   = (cat) => recentOrderImages[cat?.toLowerCase()] || recentOrderImages.other;
 
-  const deliveriesList = userData?.deliveries || userData || [];
+  const deliveriesList = userData?.deliveries || [];
   const recentOrders   = Array.isArray(deliveriesList)
-    ? deliveriesList.slice(-3).reverse().map(o => ({
-        id: o.id,
-        icon: getCategoryIcon(o.category),
-        title: getCategoryName(o.category),
-        driver: safeStr(o.driver?.name || o.driver_name, 'Unassigned'),
-        statusLabel: getStatusLabel(o.status),
-        statusColors: getStatusColors(o.status),
-        price: formatPrice(o.price || 0),
-        time: fmtDate(o.created_at || o.createdAt),
-      }))
+    ? [...deliveriesList]
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        .slice(0, 3)
+        .map(o => {
+          const catName = o.category?.displayName || o.category?.name || o.categoryName || 'other';
+          return {
+            id: o.id,
+            icon: getCategoryIcon(catName),
+            title: catName,
+            driver: o.driverName || o.driver?.fullName || 'No driver',
+            statusLabel: getStatusLabel(o.status),
+            statusColors: getStatusColors(o.status),
+            price: `${o.totalPrice || 0} DA`,
+            time: formatDate(o.createdAt),
+          };
+        })
     : [];
 
-  const popularCategories = (Array.isArray(categoriesData) && categoriesData.length > 0) ? categoriesData : [
+  const getCategoryImage = (cat) => {
+    const images = {
+      food: recentOrderImages.food,
+      documents: recentOrderImages.documents,
+      electronics: recentOrderImages.electronics,
+      clothing: recentOrderImages.clothing,
+      grocery: recentOrderImages.grocery,
+      other: recentOrderImages.other,
+    };
+    const key = String(cat.icon || cat.name || '').toLowerCase();
+    return images[key] || recentOrderImages.other;
+  };
+
+  const popularCategories = Array.isArray(categoriesData) ? categoriesData : (categoriesData?.categories || [
     { id:1, name:'Food',   icon:<FaUtensils size={20}/>,      image:recentOrderImages.food,        color:'#FF6B35', bgColor:'rgba(255,107,53,0.1)',  count:342 },
-    { id:2, name:'Clothing',icon:<FaTshirt size={20}/>,        image:recentOrderImages.clothing,    color:'#E91E63', bgColor:'rgba(233,30,99,0.1)',   count:189 },
-    { id:3, name:'Grocery', icon:<FaShoppingBasket size={20}/>,image:recentOrderImages.grocery,     color:'#4CAF50', bgColor:'rgba(76,175,80,0.1)',   count:267 },
-    { id:4, name:'Electronics',icon:<FaLaptop size={20}/>,     image:recentOrderImages.electronics, color:'#00BCD4', bgColor:'rgba(0,188,212,0.1)',   count:156 },
-    { id:5, name:'Documents',icon:<FaFileAlt size={20}/>,      image:recentOrderImages.documents,   color:'#2196F3', bgColor:'rgba(33,150,243,0.1)',  count:134 },
-    { id:6, name:'Other',   icon:<FaBoxOpen size={20}/>,       image:recentOrderImages.other,       color:'#795548', bgColor:'rgba(121,85,72,0.1)',   count:98  },
-  ];
+    { id:2, name:'Clothing',    icon:<FaTshirt size={20}/>,        image:recentOrderImages.clothing,    color:'#E91E63', bgColor:'rgba(233,30,99,0.1)',   count:189 },
+    { id:3, name:'Grocery',     icon:<FaShoppingBasket size={20}/>,image:recentOrderImages.grocery,     color:'#4CAF50', bgColor:'rgba(76,175,80,0.1)',   count:267 },
+    { id:4, name:'Electronics', icon:<FaLaptop size={20}/>,        image:recentOrderImages.electronics, color:'#00BCD4', bgColor:'rgba(0,188,212,0.1)',   count:156 },
+    { id:5, name:'Documents',    icon:<FaFileAlt size={20}/>,       image:recentOrderImages.documents,   color:'#2196F3', bgColor:'rgba(33,150,243,0.1)',  count:134 },
+    { id:6, name:'Others',       icon:<FaBoxOpen size={20}/>,       image:recentOrderImages.other,       color:'#795548', bgColor:'rgba(121,85,72,0.1)',   count:98  },
+  ]);
 
   if (loading) {
     return (
       <ClientLayout notificationCount={notificationCount}>
-        <div style={{ maxWidth: 680 }}>
+        <div>
           <Skeleton height={72} borderRadius={14} style={{ marginBottom: 24 }} />
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:24 }}>
             <Skeleton height={96} borderRadius={14} />
@@ -98,7 +116,7 @@ const Dashboard = () => {
 
   return (
     <ClientLayout notificationCount={notificationCount}>
-      <div style={{ maxWidth: 720 }}>
+      <div>
 
         {/* Welcome banner */}
         <motion.div
@@ -136,14 +154,14 @@ const Dashboard = () => {
           style={{ width:'100%', justifyContent:'center', padding:'16px', borderRadius:14, fontSize:15, marginBottom:24, letterSpacing:'-0.1px' }}
         >
           <FaPlus size={16} />
-          Create New Delivery
+          Create a new delivery
         </motion.button>
 
         {/* Stats */}
         <div className="dash-stats" style={{ gridTemplateColumns:'1fr 1fr', marginBottom:24 }}>
           {[
             { icon:<FaBox size={22} color="#FF6B35"/>,       bg:'rgba(255,107,53,0.1)',  val:activeOrders,    lbl:'Active Orders',   color:'#FF6B35', trend:'↑ 12%' },
-            { icon:<FaCheckCircle size={22} color="#22C55E"/>, bg:'rgba(34,197,94,0.1)', val:completedOrders, lbl:'Completed Orders', color:'#22C55E', trend:'↑ 8%' },
+            { icon:<FaCheckCircle size={22} color="#22C55E"/>, bg:'rgba(34,197,94,0.1)', val:completedOrders, lbl:'Delivered Orders',   color:'#22C55E', trend:'↑ 8%' },
           ].map((s, i) => (
             <motion.div
               key={s.lbl}
@@ -192,10 +210,10 @@ const Dashboard = () => {
                 whileHover={{ y:-2 }}
                 onClick={() => navigate('/client/create-delivery')}
               >
-                <img src={cat.image} alt={cat.name} className="dash-cat-img" loading="lazy" />
+                <img src={getCategoryImage(cat)} alt={cat.displayName || cat.name} className="dash-cat-img" loading="lazy" onError={(e) => { e.target.src = recentOrderImages.other; }} />
                 <div>
-                  <p className="dash-cat-name">{cat.name}</p>
-                  <p className="dash-cat-count">{cat.count}+ orders</p>
+                  <p className="dash-cat-name">{cat.displayName || cat.name}</p>
+                  <p className="dash-cat-count">{cat._count?.deliveries || cat.count || 0} orders</p>
                 </div>
               </motion.div>
             ))}
@@ -222,7 +240,7 @@ const Dashboard = () => {
           {recentOrders.length === 0 ? (
             <div className="dash-empty">
               <FaBox size={32} color="#CBD5E1" />
-              <p className="dash-empty-title">No orders yet</p>
+              <p className="dash-empty-title">No orders</p>
               <p className="dash-empty-sub">Create your first delivery to get started</p>
               <button
                 className="dash-btn dash-btn-primary"

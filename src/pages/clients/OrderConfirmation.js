@@ -9,7 +9,6 @@ import { showSuccess } from '../../components/common/ToastNotifications';
 import BackButton from '../../components/common/BackButton';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import ClientLayout from '../../components/layout/ClientLayout';
-import { formatPrice, safeStr } from '../../utils/formatters';
 
 const OrderConfirmation = () => {
   useDocumentTitle('Confirmation de commande', 'Client');
@@ -150,19 +149,19 @@ const OrderConfirmation = () => {
             </div>
           </div>
           <div style={styles.priceBreakdown}>
-            <div style={styles.priceRow}><span>Original price</span><span>{formatPrice(selectedDriver.totalPrice)}</span></div>
-            {selectedOffer < selectedDriver.totalPrice && <div style={styles.priceRowDiscount}><span>Your offer</span><span style={styles.discountPrice}>- {formatPrice(selectedDriver.totalPrice - selectedOffer)}</span></div>}
-            <div style={styles.priceRowTotal}><span>Final Price</span><span style={styles.totalPrice}>{formatPrice(selectedOffer)}</span></div>
+            <div style={styles.priceRow}><span>Original price</span><span>{selectedDriver.totalPrice} DA</span></div>
+            {selectedOffer < selectedDriver.totalPrice && <div style={styles.priceRowDiscount}><span>Your offer</span><span style={styles.discountPrice}>- {selectedDriver.totalPrice - selectedOffer} DA</span></div>}
+            <div style={styles.priceRowTotal}><span>Final Price</span><span style={styles.totalPrice}>{selectedOffer} DA</span></div>
           </div>
         </div>
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} style={styles.priceSummaryCard}>
         <div style={styles.priceSummaryHeader}><FaMoneyBillWave size={20} color="#FF6B35" /><span>Payment Summary</span></div>
-        <div style={styles.priceSummaryRow}><span>Subtotal</span><span>{formatPrice(selectedDriver.totalPrice)}</span></div>
-        {selectedOffer < selectedDriver.totalPrice && <div style={styles.priceSummaryRow}><span>Discount</span><span style={{ color: '#22C55E' }}>- {formatPrice(selectedDriver.totalPrice - selectedOffer)}</span></div>}
-        <div style={styles.priceSummaryTotal}><span>Total to pay</span><span>{formatPrice(selectedOffer)}</span></div>
-        {savedAmount > 0 && <div style={styles.savedBadge}>🎉 You saved {formatPrice(savedAmount)}!</div>}
+        <div style={styles.priceSummaryRow}><span>Subtotal</span><span>{selectedDriver.totalPrice} DA</span></div>
+        {selectedOffer < selectedDriver.totalPrice && <div style={styles.priceSummaryRow}><span>Discount</span><span style={{ color: '#22C55E' }}>- {selectedDriver.totalPrice - selectedOffer} DA</span></div>}
+        <div style={styles.priceSummaryTotal}><span>Total to pay</span><span>{selectedOffer} DA</span></div>
+        {savedAmount > 0 && <div style={styles.savedBadge}>🎉 You saved {savedAmount} DA!</div>}
       </motion.div>
 
       <motion.button initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={handleConfirmOrder} style={styles.confirmBtn}>Confirm Order →</motion.button>

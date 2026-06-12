@@ -10,7 +10,49 @@ import { deliveryService } from '../../services/api';
 import { useSocket, useDeliveryTracking } from '../../hooks/useSocket';
 import ClientLayout from '../../components/layout/ClientLayout';
 import { useAuth } from '../../context/AuthContext';
-import { formatPrice, formatDate, getStatusLabel, safeStr } from '../../utils/formatters';
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+
+// Fix Leaflet default icon
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+});
+
+// Custom icons
+const driverIcon = new L.Icon({
+  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-orange.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+});
+const pickupIcon = new L.Icon({
+  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+});
+const deliveryIcon = new L.Icon({
+  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+});
+
+// MapUpdater component
+function MapUpdater({ center }) {
+  const map = useMap();
+  useEffect(() => {
+    if (center) map.setView(center, map.getZoom());
+  }, [center, map]);
+  return null;
+}
 
 const DeliveryTracking = () => {
   const { deliveryId } = useParams();
@@ -49,7 +91,8 @@ const DeliveryTracking = () => {
   };
 
   const canCancel = (status) => {
-    return status === 'pending' || status === 'accepted';
+    const s = (status || '').toLowerCase();
+    return s === 'pending' || s === 'accepted';
   };
 
   // Socket.io connection and real-time tracking
@@ -61,11 +104,8 @@ const DeliveryTracking = () => {
     const fetchDelivery = async () => {
       try {
         console.log('Fetching delivery with ID:', deliveryId);
-        const response = await deliveryService.getDeliveryById(deliveryId);
-        console.log('Delivery response:', response);
-        
-        // La réponse peut être { delivery: {...} } ou directement {...}
-        const deliveryData = response.delivery || response;
+        const deliveryData = await deliveryService.getDeliveryById(deliveryId);
+        console.log('Delivery response:', deliveryData);
         setDelivery(deliveryData);
         setLoading(false);
       } catch (error) {
@@ -127,7 +167,7 @@ const DeliveryTracking = () => {
       delivered: '#27AE60',
       cancelled: '#E74C3C'
     };
-    return colors[status] || '#95A5A6';
+    return colors[(status || '').toLowerCase()] || '#95A5A6';
   };
 
   const getStatusIcon = (status) => {
@@ -139,7 +179,7 @@ const DeliveryTracking = () => {
       delivered: <FaCheckCircle />,
       cancelled: <FaBox />
     };
-    return icons[status] || <FaBox />;
+    return icons[(status || '').toLowerCase()] || <FaBox />;
   };
 
   const getStatusText = (status) => {
@@ -151,16 +191,14 @@ const DeliveryTracking = () => {
       delivered: 'Delivered',
       cancelled: 'Cancelled'
     };
-    return texts[status] || status;
+    return texts[(status || '').toLowerCase()] || status;
   };
 
   if (loading) {
     return (
       <ClientLayout>
-        <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: 'linear-gradient(135deg, #FFF5F0, #FFE8E0)' }}>
-          <div style={{ width: 48, height: 48, border: '4px solid #E5E5E5', borderTopColor: '#FF6B35', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
-          <p style={{ color: '#FF6B35', fontSize: 15, fontWeight: 500 }}>Loading delivery details…</p>
-          <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+        <div style={{ padding: '20px', textAlign: 'center' }}>
+          <div>Loading delivery details...</div>
         </div>
       </ClientLayout>
     );
@@ -169,11 +207,8 @@ const DeliveryTracking = () => {
   if (!delivery) {
     return (
       <ClientLayout>
-        <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 20 }}>
-          <div style={{ fontSize: 48 }}>📦</div>
-          <h3 style={{ margin: 0, fontSize: 18, color: '#1E293B' }}>Delivery not found</h3>
-          <p style={{ color: '#64748B', fontSize: 14 }}>This delivery could not be loaded.</p>
-          <button onClick={() => navigate('/client')} style={{ background: '#FF6B35', color: 'white', border: 'none', padding: '10px 24px', borderRadius: 30, cursor: 'pointer', fontSize: 14 }}>Back to Dashboard</button>
+        <div style={{ padding: '20px', textAlign: 'center' }}>
+          <div>Delivery not found</div>
         </div>
       </ClientLayout>
     );
@@ -219,14 +254,14 @@ const DeliveryTracking = () => {
               <div>
                 <h3 style={styles.statusText}>{getStatusText(delivery.status)}</h3>
                 <p style={styles.statusTime}>
-                  Updated: {formatDate(delivery.updated_at, true)}
+                  Updated: {new Date(delivery.updatedAt).toLocaleString()}
                 </p>
               </div>
             </div>
             <div style={styles.headerRight}>
               <div style={styles.deliveryId}>
                 <small>Delivery ID</small>
-                <strong>{delivery.id.slice(0, 8)}...</strong>
+                <strong>{String(delivery.id).slice(0, 8)}...</strong>
               </div>
               {canCancel(delivery.status) && (
                 <motion.button
@@ -249,11 +284,11 @@ const DeliveryTracking = () => {
                   <div style={{
                     ...styles.stepDot,
                     backgroundColor: 
-                      ['pending', 'accepted', 'picked_up', 'on_the_way', 'delivered'].indexOf(delivery.status) >= index 
+                      ['pending', 'accepted', 'picked_up', 'on_the_way', 'delivered'].indexOf((delivery.status || '').toLowerCase()) >= index 
                         ? getStatusColor(delivery.status) 
                         : '#E0E0E0'
                   }} />
-                  <span style={styles.stepText}>{getStatusLabel(step)}</span>
+                  <span style={styles.stepText}>{step.replace('_', ' ')}</span>
                 </div>
               ))}
             </div>
@@ -301,12 +336,10 @@ const DeliveryTracking = () => {
                 <FaMapMarkerAlt color="#27AE60" />
                 <span>Pickup</span>
               </div>
-              <p style={styles.addressText}>{delivery.pickup_address}</p>
-              {delivery.pickup_contact_phone && (
+              <p style={styles.addressText}>{delivery.pickupAddress}</p>
               <p style={styles.contactInfo}>
-                <FaPhoneAlt size={12} /> {safeStr(delivery.pickup_contact_phone)}
+                <FaPhoneAlt size={12} /> {delivery.pickup_contact_phone}
               </p>
-            )}
             </div>
             
             <div style={styles.routeIcon}>
@@ -318,12 +351,10 @@ const DeliveryTracking = () => {
                 <FaMapMarkerAlt color="#E74C3C" />
                 <span>Delivery</span>
               </div>
-              <p style={styles.addressText}>{safeStr(delivery.delivery_address)}</p>
-              {delivery.delivery_contact_phone && (
+              <p style={styles.addressText}>{delivery.deliveryAddress}</p>
               <p style={styles.contactInfo}>
-                <FaPhoneAlt size={12} /> {safeStr(delivery.delivery_contact_phone)}
+                <FaPhoneAlt size={12} /> {delivery.delivery_contact_phone}
               </p>
-              )}
             </div>
           </div>
 
@@ -338,49 +369,67 @@ const DeliveryTracking = () => {
             </div>
             <div style={styles.infoItem}>
               <span style={styles.infoLabel}>Price:</span>
-              <span style={styles.infoValue}>{delivery.total_price ? formatPrice(delivery.total_price) : 'N/A'}</span>
+              <span style={styles.infoValue}>{delivery.totalPrice || 'N/A'} DA</span>
             </div>
           </div>
         </motion.div>
 
-        {/* Real-time Location (Mock Map) */}
-        {driverLocation && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            style={styles.mapCard}
-          >
-            <h3 style={styles.mapTitle}>Live Tracking</h3>
-            <div style={styles.mapContainer}>
-              <div style={styles.mockMap}>
-                <div style={styles.mapMarker}>
-                  <FaMapMarkerAlt color="#27AE60" size={20} />
-                  <span>Pickup</span>
-                </div>
-                <div style={{
-                  ...styles.mapMarker,
-                  left: '50%',
-                  top: '30%'
-                }}>
-                  <FaTruck color="#FF6B35" size={20} />
-                  <span>Driver</span>
-                </div>
-                <div style={{
-                  ...styles.mapMarker,
-                  right: '10%',
-                  bottom: '20%'
-                }}>
-                  <FaMapMarkerAlt color="#E74C3C" size={20} />
-                  <span>Delivery</span>
-                </div>
-              </div>
-            </div>
+        {/* Real-time Location Map */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          style={styles.mapCard}
+        >
+          <h3 style={styles.mapTitle}>Live Tracking</h3>
+          <div style={{ height: '350px', borderRadius: '12px', overflow: 'hidden' }}>
+            <MapContainer
+              center={[
+                driverLocation?.lat ?? delivery?.pickupLat ?? 36.7538,
+                driverLocation?.lng ?? delivery?.pickupLng ?? 3.0588,
+              ]}
+              zoom={13}
+              style={{ height: '100%', width: '100%' }}
+            >
+              <TileLayer
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+              />
+              {driverLocation && (
+                <MapUpdater center={[driverLocation.lat, driverLocation.lng]} />
+              )}
+              {driverLocation?.lat && driverLocation?.lng && (
+                <Marker
+                  position={[driverLocation.lat, driverLocation.lng]}
+                  icon={driverIcon}
+                >
+                  <Popup>🚚 Driver</Popup>
+                </Marker>
+              )}
+              {delivery?.pickupLat && delivery?.pickupLng && (
+                <Marker
+                  position={[delivery.pickupLat, delivery.pickupLng]}
+                  icon={pickupIcon}
+                >
+                  <Popup>📦 Pickup: {delivery.pickupAddress}</Popup>
+                </Marker>
+              )}
+              {delivery?.deliveryLat && delivery?.deliveryLng && (
+                <Marker
+                  position={[delivery.deliveryLat, delivery.deliveryLng]}
+                  icon={deliveryIcon}
+                >
+                  <Popup>🏠 Delivery: {delivery.deliveryAddress}</Popup>
+                </Marker>
+              )}
+            </MapContainer>
+          </div>
+          {driverLocation?.timestamp && (
             <p style={styles.locationUpdate}>
-              Last updated: {driverLocation.timestamp ? new Date(driverLocation.timestamp).toLocaleTimeString() : 'N/A'}
+              Last updated: {new Date(driverLocation.timestamp).toLocaleTimeString()}
             </p>
-          </motion.div>
-        )}
+          )}
+        </motion.div>
 
         {/* Rating Modal */}
         {delivery.status === 'delivered' && !delivery.rating && (
@@ -712,19 +761,6 @@ const styles = {
     borderRadius: '12px',
     overflow: 'hidden',
     marginBottom: '12px'
-  },
-  mockMap: {
-    height: '200px',
-    backgroundColor: '#F0F0F0',
-    position: 'relative',
-    border: '2px dashed #DDD'
-  },
-  mapMarker: {
-    position: 'absolute',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    fontSize: '10px'
   },
   locationUpdate: {
     margin: 0,

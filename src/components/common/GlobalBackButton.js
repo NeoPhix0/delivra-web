@@ -12,7 +12,7 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { FaArrowLeft } from 'react-icons/fa';
-import { getBackFallback, ROLE_HOME } from '../../navigation';
+import { getContextualBackPath, ROLE_HOME } from '../../navigation';
 
 /**
  * Détecte le rôle à partir du pathname.
@@ -25,7 +25,7 @@ const detectRoleFromPath = (pathname) => {
   return null;
 };
 
-const GlobalBackButton = ({ label = 'Back' }) => {
+const GlobalBackButton = ({ label = 'Retour' }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -33,7 +33,7 @@ const GlobalBackButton = ({ label = 'Back' }) => {
     const pathname = location.pathname;
 
     // 1. Chercher un parentPath dans ROUTE_META (pages contextuelles)
-    const backPath = getBackFallback(pathname);
+    const backPath = getContextualBackPath(pathname);
     if (backPath) {
       navigate(backPath);
       return;

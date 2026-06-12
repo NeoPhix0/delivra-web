@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
@@ -6,146 +6,201 @@ import {
   FaHome, FaClipboardList, FaUser, FaCheckCircle, FaTruck, FaBox
 } from 'react-icons/fa';
 import { showSuccess, showError } from '../../components/common/ToastNotifications';
-import { driverService } from '../../services/api';
+import { deliveryService, driverService } from '../../services/api';
 import DashboardShell from '../../components/layout/DashboardShell';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
-import { formatPrice, safeStr } from '../../utils/formatters';
 
-const statusStepKeys = ['accepted', 'picked_up', 'on_the_way', 'delivered'];
+const STATUS_MAP = {
+  ACCEPTED: { key: 'accepted', label: 'Accepted', icon: <FaCheckCircle size={14} />, color: '#3B82F6' },
+  PICKED_UP: { key: 'pickedUp', label: 'Picked Up', icon: <FaBox size={14} />, color: '#F59E0B' },
+  ON_THE_WAY: { key: 'onTheWay', label: 'On the Way', icon: <FaTruck size={14} />, color: '#FF6B35' },
+  DELIVERED: { key: 'delivered', label: 'Delivered', icon: <FaCheckCircle size={14} />, color: '#22C55E' },
+};
 
-const statusSteps = [
-  { key: 'accepted', label: 'Accepted', icon: <FaCheckCircle size={14} />, color: '#3B82F6' },
-  { key: 'picked_up', label: 'Picked Up', icon: <FaBox size={14} />, color: '#F59E0B' },
-  { key: 'on_the_way', label: 'On The Way', icon: <FaTruck size={14} />, color: '#FF6B35' },
-  { key: 'delivered', label: 'Delivered', icon: <FaCheckCircle size={14} />, color: '#22C55E' }
-];
+const statusKeys = ['ACCEPTED', 'PICKED_UP', 'ON_THE_WAY', 'DELIVERED'];
 
-const mapStatusKey = (apiStatus) => {
-  const map = { accepted: 'accepted', picked_up: 'picked_up', on_the_way: 'on_the_way', delivered: 'delivered', cancelled: 'cancelled' };
-  return map[apiStatus] || 'accepted';
+// Map UI status key to API status value (lowercase for driver endpoint)
+const statusToApi = {
+  'accepted': 'picked_up',
+  'pickedUp': 'on_the_way',
+  'onTheWay': 'delivered',
 };
 
 const ActiveDelivery = () => {
   const navigate = useNavigate();
   const { deliveryId } = useParams();
   const [delivery, setDelivery] = useState(null);
-  const [currentStatus, setCurrentStatus] = useState('accepted');
   const [loading, setLoading] = useState(true);
-  const [updating, setUpdating] = useState(false);
+  const [error, setError] = useState(null);
 
-  const fetchDelivery = useCallback(async () => {
-    try {
-      const deliveries = await driverService.getDeliveries();
-      const found = deliveries.find(d => String(d.id) === String(deliveryId));
-      if (found) { setDelivery(found); setCurrentStatus(mapStatusKey(found.status)); }
-    } catch { /* not found */ }
-    finally { setLoading(false); }
+  useEffect(() => {
+    if (!deliveryId) return;
+    const fetchDelivery = async () => {
+      try {
+        const response = await deliveryService.getDeliveryById(deliveryId);
+        console.log('ActiveDelivery GET /deliveries/:id RAW:', JSON.stringify(response, null, 2));
+        const deliveryData = response.delivery || response;
+        setDelivery(deliveryData);
+      } catch (err) {
+        console.error('Failed to load delivery:', err);
+        setError('Failed to load delivery details');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchDelivery();
   }, [deliveryId]);
 
-  useEffect(() => { fetchDelivery(); }, [fetchDelivery]);
-
-  const getCurrentStepIndex = () => statusSteps.findIndex(step => step.key === currentStatus);
+  const currentStatus = delivery?.status || 'ACCEPTED';
+  const currentStepIndex = statusKeys.indexOf(currentStatus);
+  const isCompleted = currentStatus === 'DELIVERED';
 
   const handleUpdateStatus = async () => {
-    const currentIndex = getCurrentStepIndex();
-    if (currentIndex >= statusSteps.length - 1) return;
-    const nextStatus = statusStepKeys[currentIndex + 1];
-    setUpdating(true);
+    if (!deliveryId || isCompleted) return;
+    
+    const nextStatusKey = statusKeys[currentStepIndex + 1];
+    if (!nextStatusKey) return;
+
+    const apiStatus = statusToApi[STATUS_MAP[currentStatus]?.key];
+    if (!apiStatus) return;
+
     try {
-      await driverService.updateDeliveryStatus(deliveryId, nextStatus);
-      setCurrentStatus(nextStatus);
-      showSuccess(`Status updated: ${statusSteps[currentIndex + 1].label}`);
-      if (nextStatus === 'delivered') setTimeout(() => navigate('/driver'), 2000);
-    } catch { showError('Error updating status'); }
-    finally { setUpdating(false); }
+      const response = await driverService.updateDeliveryStatus(deliveryId, apiStatus);
+      console.log('ActiveDelivery PATCH /driver/deliveries/:id/status RAW:', JSON.stringify(response, null, 2));
+      setDelivery(prev => ({ ...prev, status: nextStatusKey }));
+      showSuccess(`Status updated to: ${STATUS_MAP[nextStatusKey].label}`);
+      
+      if (nextStatusKey === 'DELIVERED') {
+        setTimeout(() => navigate('/driver'), 2000);
+      }
+    } catch (err) {
+      console.error('Status update error:', err);
+      showError(err.message || 'Failed to update status');
+    }
   };
 
   const handleCallCustomer = () => {
-    if (delivery?.client_phone) showSuccess(`Calling ${delivery.client_name || 'client'} at ${delivery.client_phone}`);
-    else showSuccess('Phone number not available');
+    if (delivery?.client?.phone) {
+      window.open(`tel:${delivery.client.phone}`);
+    } else {
+      showSuccess('Contact phone not available');
+    }
   };
 
-  if (loading) return (
-    <DashboardShell>
-      <div style={styles.loadingContainer}><div className="dash-spinner" /><p style={styles.loadingText}>Loading delivery…</p></div>
-    </DashboardShell>
-  );
-
-  if (!delivery) return (
-    <DashboardShell>
-      <div style={styles.container}>
-        <div style={styles.header}><GlobalBackButton /><h1 style={styles.title}>Delivery Not Found</h1><div style={styles.placeholder}></div></div>
-        <div style={styles.errorCard}><p>This delivery was not found.</p><button onClick={() => navigate('/driver')} style={styles.errorBtn}>Back</button></div>
+  if (loading) {
+    return (
+      <DashboardShell>
+      <div style={styles.loadingContainer}>
+        <div style={styles.spinner}></div>
+        <p style={styles.loadingText}>Loading delivery...</p>
+        <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
       </div>
-    </DashboardShell>
-  );
+      </DashboardShell>
+    );
+  }
 
-  const currentStep = getCurrentStepIndex();
-  const isCompleted = currentStatus === 'delivered';
-  const isCancelled = currentStatus === 'cancelled';
+  if (error || !delivery) {
+    return (
+      <DashboardShell>
+      <div style={styles.container}>
+        <div style={styles.header}>
+          <button onClick={() => navigate('/driver')} style={styles.backBtn}><FaArrowLeft size={18} /></button>
+          <h1 style={styles.title}>Not Found</h1>
+          <div style={styles.placeholder}></div>
+        </div>
+        <div style={styles.errorCard}>
+          <p>{error || 'Delivery not found.'}</p>
+          <button onClick={() => navigate('/driver')} style={styles.errorBtn}>Back</button>
+        </div>
+      </div>
+      </DashboardShell>
+    );
+  }
+
+  const clientName = delivery.client?.fullName || delivery.clientName || 'Customer';
+  const clientPhone = delivery.client?.phone || delivery.clientPhone || '';
+  const pickupAddr = delivery.pickupAddress || delivery.pickup_address || '';
+  const deliveryAddr = delivery.deliveryAddress || delivery.delivery_address || '';
 
   return (
     <DashboardShell>
     <div style={styles.container}>
       <motion.div initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4 }} style={styles.header}>
-        <GlobalBackButton /><h1 style={styles.title}>Active Delivery</h1><div style={styles.placeholder}></div>
+        <GlobalBackButton />
+        <h1 style={styles.title}>Active Delivery</h1>
+        <div style={styles.placeholder}></div>
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} style={styles.idCard}>
         <span>Delivery ID</span>
-        <span style={styles.idValue}>#{delivery.id?.toString().slice(0,8).toUpperCase()}</span>
+        <span style={styles.idValue}>#{String(delivery.trackingNumber || delivery.id)}</span>
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} style={styles.sectionCard}>
-        <h3 style={styles.sectionTitle}>Client</h3>
+        <h3 style={styles.sectionTitle}>Customer</h3>
         <div style={styles.customerRow}>
           <div style={styles.customerAvatar}>👤</div>
           <div>
-            <div style={styles.customerName}>{safeStr(delivery.client_name, 'Client')}</div>
-            {delivery.client_phone && <div style={styles.customerPhone}>{safeStr(delivery.client_phone)}</div>}
-            <div style={styles.customerAddress}>{delivery.pickup_address || ''}</div>
+            <div style={styles.customerName}>{clientName}</div>
+            <div style={styles.customerPhone}>{clientPhone || 'No phone'}</div>
           </div>
         </div>
-        <button onClick={handleCallCustomer} style={styles.callBtn}><FaPhone size={12} /> Call Client</button>
+        <button onClick={handleCallCustomer} style={styles.callBtn}><FaPhone size={12} /> Call Customer</button>
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} style={styles.sectionCard}>
         <h3 style={styles.sectionTitle}>Delivery Details</h3>
-        <div style={styles.locationItem}><FaMapMarkerAlt size={14} color="#FF6B35" /><div><div style={styles.locationLabel}>Pickup</div><div style={styles.locationAddress}>{delivery.pickup_address || 'Not specified'}</div>{delivery.notes && <div style={styles.locationNote}>{delivery.notes}</div>}</div></div>
+        <div style={styles.locationItem}>
+          <FaMapMarkerAlt size={14} color="#FF6B35" />
+          <div>
+            <div style={styles.locationLabel}>Pickup</div>
+            <div style={styles.locationAddress}>{pickupAddr}</div>
+          </div>
+        </div>
         <div style={styles.divider}></div>
-        <div style={styles.locationItem}><FaMapMarkerAlt size={14} color="#22C55E" /><div><div style={styles.locationLabel}>Dropoff</div><div style={styles.locationAddress}>{delivery.delivery_address || 'Not specified'}</div></div></div>
+        <div style={styles.locationItem}>
+          <FaMapMarkerAlt size={14} color="#22C55E" />
+          <div>
+            <div style={styles.locationLabel}>Delivery</div>
+            <div style={styles.locationAddress}>{deliveryAddr}</div>
+          </div>
+        </div>
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} style={styles.sectionCard}>
         <h3 style={styles.sectionTitle}>Status</h3>
         <div style={styles.progressBar}>
-          {statusSteps.map((step, idx) => (
-            <div key={step.key} style={styles.progressStep}>
-              <div style={{...styles.stepCircle, background: idx <= currentStep ? step.color : '#E2E8F0', color: idx <= currentStep ? 'white' : '#94A3B8'}}>{step.icon}</div>
-              <div style={{...styles.stepLabel, color: idx <= currentStep ? step.color : '#94A3B8'}}>{step.label}</div>
-              {idx < statusSteps.length - 1 && <div style={{...styles.stepLine, background: idx < currentStep ? step.color : '#E2E8F0'}}></div>}
-            </div>
-          ))}
+          {statusKeys.map((key, idx) => {
+            const step = STATUS_MAP[key];
+            return (
+              <div key={step.key} style={styles.progressStep}>
+                <div style={{...styles.stepCircle, background: idx <= currentStepIndex ? step.color : '#E2E8F0', color: idx <= currentStepIndex ? 'white' : '#94A3B8'}}>{step.icon}</div>
+                <div style={{...styles.stepLabel, color: idx <= currentStepIndex ? step.color : '#94A3B8'}}>{step.label}</div>
+                {idx < statusKeys.length - 1 && <div style={{...styles.stepLine, background: idx < currentStepIndex ? step.color : '#E2E8F0'}}></div>}
+              </div>
+            );
+          })}
         </div>
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} style={styles.summaryCard}>
-        {delivery.distance && <div style={styles.summaryRow}><span>Distance</span><span>{delivery.distance} km</span></div>}
-        <div style={styles.summaryTotal}><span>Estimated Earnings</span><span>{formatPrice(delivery.price || 0)}</span></div>
+        <div style={styles.summaryRow}><span>Price</span><span>{delivery.totalPrice ? `${delivery.totalPrice} DA` : '—'}</span></div>
+        <div style={styles.summaryRow}><span>Notes</span><span>{delivery.notes || delivery.description || '—'}</span></div>
+        <div style={styles.summaryTotal}><span>Earnings</span><span>{delivery.totalPrice || 0} DA</span></div>
       </motion.div>
 
-      {!isCompleted && !isCancelled && (
-        <motion.button initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} onClick={handleUpdateStatus} disabled={updating} style={styles.updateBtn}>
-          {updating ? 'Updating…' : currentStatus === 'accepted' ? 'Mark as Picked Up →' : currentStatus === 'picked_up' ? 'Mark as On The Way →' : currentStatus === 'on_the_way' ? 'Mark as Delivered →' : 'Next →'}
+      {!isCompleted && (
+        <motion.button
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.35 }}
+          onClick={handleUpdateStatus}
+          style={styles.updateBtn}
+        >
+          {currentStatus === 'ACCEPTED' && 'Mark as Picked Up →'}
+          {currentStatus === 'PICKED_UP' && 'Mark as On the Way →'}
+          {currentStatus === 'ON_THE_WAY' && 'Mark as Delivered →'}
         </motion.button>
-      )}
-
-      {isCancelled && (
-        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.35 }} style={styles.completedCard}>
-          <div style={styles.completedIcon}>❌</div>
-          <h3 style={{...styles.completedTitle, color: '#DC2626'}}>Cancelled</h3>
-          <p>This delivery has been cancelled</p>
-        </motion.div>
       )}
 
       {isCompleted && (
@@ -163,8 +218,10 @@ const ActiveDelivery = () => {
 const styles = {
   container: { minHeight: '100vh', background: 'linear-gradient(135deg, #FFF5F0, #FFE8E0)', padding: '20px', paddingBottom: '20px' },
   loadingContainer: { minHeight: '100vh', background: 'linear-gradient(135deg, #FFF5F0, #FFE8E0)', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' },
+  spinner: { width: '45px', height: '45px', border: '3px solid #E5E5E5', borderTopColor: '#FF6B35', borderRadius: '50%', animation: 'spin 1s linear infinite' },
   loadingText: { marginTop: '16px', color: '#FF6B35', fontSize: '14px' },
   header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' },
+  backBtn: { background: 'white', border: 'none', width: '38px', height: '38px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,0.05)', color: '#FF6B35' },
   title: { fontSize: '20px', fontWeight: 'bold', color: '#1E293B', margin: 0 },
   placeholder: { width: '38px' },
   idCard: { background: 'linear-gradient(135deg, #FF6B35, #E85D2E)', borderRadius: '16px', padding: '12px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', color: 'white', fontSize: '13px' },

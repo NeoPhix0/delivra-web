@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   FaHome, FaClipboardList, FaUser, FaBell, FaSignOutAlt, 
-  FaBars, FaTimes, FaMotorcycle
+  FaBars, FaTimes
 } from 'react-icons/fa';
 import Avatar from 'react-avatar';
 
-const Navbar = ({ userName, onLogout, onProfile, onNotifications, notificationCount }) => {
+const Navbar = ({ userName, userAvatar, onLogout, onProfile, onNotifications, notificationCount }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const menuItems = [
@@ -25,11 +25,13 @@ const Navbar = ({ userName, onLogout, onProfile, onNotifications, notificationCo
       style={styles.navbar}
     >
       <div style={styles.container}>
+        {/* Logo */}
         <div style={styles.logo}>
-          <FaMotorcycle size={28} color="#FF6B35" />
+          <img src="/logo.svg" alt="Delivra" style={{ height: '28px', width: 'auto' }} />
           <span style={styles.logoText}>Delivra</span>
         </div>
 
+        {/* Desktop Navigation */}
         <div style={styles.desktopNav}>
           {menuItems.map((item, index) => (
             <motion.button
@@ -45,7 +47,9 @@ const Navbar = ({ userName, onLogout, onProfile, onNotifications, notificationCo
           ))}
         </div>
 
+        {/* Right Actions */}
         <div style={styles.rightActions}>
+          {/* Notifications */}
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
@@ -58,6 +62,7 @@ const Navbar = ({ userName, onLogout, onProfile, onNotifications, notificationCo
             )}
           </motion.button>
 
+          {/* User Avatar */}
           <motion.div
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
@@ -72,6 +77,7 @@ const Navbar = ({ userName, onLogout, onProfile, onNotifications, notificationCo
             />
           </motion.div>
 
+          {/* Mobile Menu Toggle */}
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
@@ -83,6 +89,7 @@ const Navbar = ({ userName, onLogout, onProfile, onNotifications, notificationCo
         </div>
       </div>
 
+      {/* Mobile Menu */}
       <AnimatePresence>
         {isMenuOpen && (
           <motion.div
@@ -156,39 +163,128 @@ const styles = {
     color: '#1A1A2E',
     letterSpacing: '1px',
   },
-  desktopNav: { display: 'none', gap: '8px' },
-  navItem: {
-    background: 'none', border: 'none', padding: '8px 16px', borderRadius: '25px',
-    color: '#666666', cursor: 'pointer', display: 'flex', alignItems: 'center',
-    gap: '6px', fontSize: '14px', fontWeight: '500',
+  desktopNav: {
+    display: 'none',
+    gap: '8px',
+    '@media (min-width: 768px)': {
+      display: 'flex',
+    },
   },
-  navLabel: { fontSize: '14px', fontWeight: '500' },
-  rightActions: { display: 'flex', alignItems: 'center', gap: '12px' },
+  navItem: {
+    background: 'none',
+    border: 'none',
+    padding: '8px 16px',
+    borderRadius: '25px',
+    color: '#666666',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    transition: 'all 0.3s',
+    fontSize: '14px',
+    fontWeight: '500',
+  },
+  navLabel: {
+    fontSize: '14px',
+    fontWeight: '500',
+  },
+  rightActions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+  },
   notificationBtn: {
-    position: 'relative', background: '#FFFFFF', border: '1px solid rgba(255, 107, 53, 0.2)',
-    borderRadius: '50%', width: '40px', height: '40px', display: 'flex',
-    alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+    position: 'relative',
+    background: '#FFFFFF',
+    border: '1px solid rgba(255, 107, 53, 0.2)',
+    borderRadius: '50%',
+    width: '40px',
+    height: '40px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
+    transition: 'all 0.3s',
   },
   badge: {
-    position: 'absolute', top: '-4px', right: '-4px', background: '#FF6B35',
-    color: '#FFFFFF', borderRadius: '50%', width: '16px', height: '16px',
-    fontSize: '9px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+    position: 'absolute',
+    top: '-4px',
+    right: '-4px',
+    background: '#FF6B35',
+    color: '#FFFFFF',
+    borderRadius: '50%',
+    width: '16px',
+    height: '16px',
+    fontSize: '9px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
     fontWeight: 'bold',
   },
-  avatarWrapper: { cursor: 'pointer', border: '2px solid #FF6B35', borderRadius: '50%', padding: '2px' },
-  menuToggle: { background: 'none', border: 'none', color: '#1A1A2E', cursor: 'pointer', padding: '8px', borderRadius: '8px', display: 'block' },
-  mobileMenu: { background: 'rgba(255, 255, 255, 0.98)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255, 107, 53, 0.1)', overflow: 'hidden' },
-  mobileMenuContent: { padding: '20px', display: 'flex', flexDirection: 'column', gap: '8px' },
+  avatarWrapper: {
+    cursor: 'pointer',
+    border: '2px solid #FF6B35',
+    borderRadius: '50%',
+    padding: '2px',
+    transition: 'all 0.3s',
+  },
+  menuToggle: {
+    background: 'none',
+    border: 'none',
+    color: '#1A1A2E',
+    cursor: 'pointer',
+    padding: '8px',
+    borderRadius: '8px',
+    display: 'block',
+    '@media (min-width: 768px)': {
+      display: 'none',
+    },
+  },
+  mobileMenu: {
+    background: 'rgba(255, 255, 255, 0.98)',
+    backdropFilter: 'blur(10px)',
+    borderBottom: '1px solid rgba(255, 107, 53, 0.1)',
+    overflow: 'hidden',
+  },
+  mobileMenuContent: {
+    padding: '20px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+  },
   mobileNavItem: {
-    background: 'none', border: 'none', padding: '12px 16px', borderRadius: '12px',
-    color: '#1A1A2E', cursor: 'pointer', display: 'flex', alignItems: 'center',
-    gap: '12px', fontSize: '16px', fontWeight: '500', textAlign: 'left', width: '100%',
+    background: 'none',
+    border: 'none',
+    padding: '12px 16px',
+    borderRadius: '12px',
+    color: '#1A1A2E',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    fontSize: '16px',
+    fontWeight: '500',
+    transition: 'all 0.3s',
+    textAlign: 'left',
+    width: '100%',
   },
   logoutBtn: {
-    background: 'rgba(255, 107, 53, 0.1)', border: 'none', padding: '12px 16px',
-    borderRadius: '12px', color: '#FF6B35', cursor: 'pointer', display: 'flex',
-    alignItems: 'center', gap: '12px', fontSize: '16px', fontWeight: '600',
-    textAlign: 'left', width: '100%', marginTop: '8px',
+    background: 'rgba(255, 107, 53, 0.1)',
+    border: 'none',
+    padding: '12px 16px',
+    borderRadius: '12px',
+    color: '#FF6B35',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    fontSize: '16px',
+    fontWeight: '600',
+    transition: 'all 0.3s',
+    textAlign: 'left',
+    width: '100%',
+    marginTop: '8px',
   },
 };
 

@@ -1,7 +1,8 @@
 /**
  * UNIFIED AUTH CONTEXT - Uses unified AuthService
+ * Restores session from localStorage on page reload
  */
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { createAuthService } from '../services/unifiedAuthService';
 import { WebStorageAdapter } from '../services/webStorageAdapter';
 
@@ -16,8 +17,32 @@ export const AuthProvider = ({ children }) => {
     user: null,
     token: null,
     role: null,
-    loading: false,
+    loading: true, // ← starts true — wait for localStorage check
   });
+
+  // Restore session from localStorage on mount
+  useEffect(() => {
+    const restoreSession = async () => {
+      try {
+        const token = await storageAdapter.getToken();
+        const user = await storageAdapter.getUser();
+        if (token && user) {
+          setAuth({
+            isAuthenticated: true,
+            user,
+            token,
+            role: user.role || null,
+            loading: false,
+          });
+        } else {
+          setAuth(prev => ({ ...prev, loading: false }));
+        }
+      } catch {
+        setAuth(prev => ({ ...prev, loading: false }));
+      }
+    };
+    restoreSession();
+  }, []);
 
   const login = useCallback(async (email, password) => {
     try {

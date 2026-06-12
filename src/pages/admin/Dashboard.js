@@ -8,19 +8,15 @@ import {
 } from 'react-icons/fa';
 import { adminService } from '../../services/api';
 import AdminLayout from '../../components/layout/AdminLayout';
-import { formatPrice, formatDate as fmtDate, getStatusLabel, safeStr } from '../../utils/formatters';
 
 const getStatusStyle = (status) => {
-  const norm = (status || '').toLowerCase();
-  switch (norm) {
+  const s = (status || '').toLowerCase();
+  switch (s) {
     case 'pending':    return { bg:'#FEF3C7', text:'#D97706', icon:<FaClock size={10}/> };
     case 'accepted':   return { bg:'#DBEAFE', text:'#2563EB', icon:<FaCheckCircle size={10}/> };
-    case 'picked_up':
-    case 'in_transit':
-    case 'on_the_way': return { bg:'#FFEDD5', text:'#EA580C', icon:<FaTruck size={10}/> };
+    case 'on_the_way':  case 'picked_up': case 'in_transit': return { bg:'#FFEDD5', text:'#EA580C', icon:<FaTruck size={10}/> };
     case 'delivered':  return { bg:'#D1FAE5', text:'#059669', icon:<FaCheckCircle size={10}/> };
-    case 'cancelled':
-    case 'failed':     return { bg:'#FEE2E2', text:'#DC2626', icon:<FaTimesCircle size={10}/> };
+    case 'cancelled':  case 'failed': return { bg:'#FEE2E2', text:'#DC2626', icon:<FaTimesCircle size={10}/> };
     default:           return { bg:'#F3F4F6', text:'#6B7280', icon:<FaClock size={10}/> };
   }
 };
@@ -31,26 +27,29 @@ const getRoleStyle = (role) => {
   return { bg:'#D1FAE5', color:'#059669' };
 };
 
-const formatId   = (id) => id ? `#${id.slice(0,8).toUpperCase()}` : '—';
+const formatDate = (d) => d ? new Date(d).toLocaleDateString('en-US', { day:'numeric', month:'short' }) : '—';
+const formatId   = (id) => id ? `#${String(id).slice(0,8).toUpperCase()}` : '—';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [stats, setStats] = useState(null);
-  const [recentDeliveries, setRecentDeliveries] = useState([]);
-  const [recentUsers, setRecentUsers] = useState([]);
+  const [loading,           setLoading]           = useState(true);
+  const [error,             setError]             = useState(null);
+  const [stats,             setStats]             = useState(null);
+  const [recentDeliveries,  setRecentDeliveries]  = useState([]);
+  const [recentUsers,       setRecentUsers]       = useState([]);
 
   const fetchDashboard = useCallback(async () => {
     try {
       setError(null);
       setLoading(true);
       const data = await adminService.getDashboard();
-      setStats(data.stats);
-      setRecentDeliveries(data.recentActivity?.deliveries || []);
-      setRecentUsers(data.recentActivity?.users || []);
-    } catch {
-      setError('Unable to load dashboard data.');
+      console.log('Admin dashboard RAW:', JSON.stringify(data, null, 2));
+      setStats(data);
+      setRecentDeliveries(data.recentOrders || []);
+      setRecentUsers(data.recentUsers || []);
+    } catch (err) {
+      console.error('Admin dashboard error:', err);
+      setError('Failed to load dashboard data.');
     } finally {
       setLoading(false);
     }
@@ -63,7 +62,7 @@ const AdminDashboard = () => {
       <AdminLayout onRefresh={fetchDashboard}>
         <div className="dash-loading-wrap">
           <div className="dash-spinner" />
-          <p className="dash-loading-text">Loading dashboard…</p>
+          <p className="dash-loading-text">Loading dashboard...</p>
         </div>
       </AdminLayout>
     );
@@ -83,15 +82,15 @@ const AdminDashboard = () => {
   }
 
   const statCards = [
-    { lbl:'Users',     val:stats?.total_users    ?? 0, icon:<FaUsers        size={22} color="#FF6B35"/>, bg:'rgba(255,107,53,0.1)', color:'#FF6B35' },
-    { lbl:'Drivers',   val:stats?.total_drivers   ?? 0, icon:<FaTruck        size={22} color="#22C55E"/>, bg:'rgba(34,197,94,0.1)',  color:'#22C55E' },
-    { lbl:'Orders',    val:stats?.total_deliveries ?? 0, icon:<FaBox          size={22} color="#3B82F6"/>, bg:'rgba(59,130,246,0.1)', color:'#3B82F6' },
-    { lbl:'Revenue (DA)',  val:formatPrice(stats?.total_earnings ?? 0), icon:<FaMoneyBillWave size={22} color="#8B5CF6"/>, bg:'rgba(139,92,246,0.1)', color:'#8B5CF6' },
+    { lbl:'Users',  val:stats?.totalUsers    ?? 0, icon:<FaUsers        size={22} color="#FF6B35"/>, bg:'rgba(255,107,53,0.1)', color:'#FF6B35' },
+    { lbl:'Drivers',      val:stats?.totalDrivers   ?? 0, icon:<FaTruck        size={22} color="#22C55E"/>, bg:'rgba(34,197,94,0.1)',  color:'#22C55E' },
+    { lbl:'Orders',     val:stats?.totalDeliveries ?? 0, icon:<FaBox          size={22} color="#3B82F6"/>, bg:'rgba(59,130,246,0.1)', color:'#3B82F6' },
+    { lbl:'Revenue (DA)',  val:(stats?.totalRevenue ?? 0).toLocaleString('en-US'), icon:<FaMoneyBillWave size={22} color="#8B5CF6"/>, bg:'rgba(139,92,246,0.1)', color:'#8B5CF6' },
   ];
 
   return (
     <AdminLayout onRefresh={fetchDashboard}>
-      <div style={{ maxWidth: 1100 }}>
+      <div>
 
         {/* Welcome */}
         <motion.div
@@ -174,15 +173,15 @@ const AdminDashboard = () => {
                           transition={{ delay:0.25 + idx*0.04 }}
                         >
                           <td><span className="dash-table-id">{formatId(order.id)}</span></td>
-                          <td>{safeStr(order.client?.full_name || order.client_name)}</td>
-                          <td>{safeStr(order.driver?.full_name || order.driver_name)}</td>
-                          <td><span className="dash-table-amt">{order.price ? formatPrice(order.price) : '—'}</span></td>
+                          <td>{order.client?.fullName || '—'}</td>
+                          <td>{order.driver?.fullName || '—'}</td>
+                          <td><span className="dash-table-amt">{order.totalPrice ? `${order.totalPrice} DA` : '—'}</span></td>
                           <td>
                             <span className="dash-badge" style={{ background:s.bg, color:s.text }}>
-                              {s.icon}&nbsp;{getStatusLabel(order.status)}
+                              {s.icon}&nbsp;{order.status}
                             </span>
                           </td>
-                          <td>{fmtDate(order.created_at)}</td>
+                          <td>{formatDate(order.createdAt)}</td>
                         </motion.tr>
                       );
                     })}
@@ -202,7 +201,7 @@ const AdminDashboard = () => {
             <div className="dash-card-hd">
               <h3 className="dash-card-title">
                 <span className="dash-card-title-dot" />
-                New Users
+                Recent Users
               </h3>
               <button className="dash-view-all" onClick={() => navigate('/admin/users')}>Manage →</button>
             </div>
@@ -214,7 +213,7 @@ const AdminDashboard = () => {
             ) : (
               recentUsers.slice(0, 6).map((user, idx) => {
                 const rs = getRoleStyle(user.role);
-                const initial = (user.full_name || user.email || 'U').charAt(0).toUpperCase();
+                const initial = (user.fullName || user.email || 'U').charAt(0).toUpperCase();
                 return (
                   <motion.div
                     key={user.id}
@@ -225,7 +224,7 @@ const AdminDashboard = () => {
                   >
                     <div className="dash-avatar dash-avatar-sm">{initial}</div>
                     <div className="dash-user-info">
-                      <p className="dash-avatar-name">{user.full_name}</p>
+                      <p className="dash-avatar-name">{user.fullName}</p>
                       <p className="dash-avatar-email">{user.email}</p>
                     </div>
                     <span
@@ -256,11 +255,11 @@ const AdminDashboard = () => {
           </div>
           <div className="dash-actions-grid">
             {[
-              { icon:<FaUserCog    size={20} color="#FF6B35"/>, label:'Users',       path:'/admin/users'       },
-              { icon:<FaTags       size={20} color="#8B5CF6"/>, label:'Categories',  path:'/admin/categories'  },
-              { icon:<FaNewspaper  size={20} color="#0EA5E9"/>, label:'Blog',        path:'/admin/blog'        },
-              { icon:<FaClipboardList size={20} color="#22C55E"/>, label:'Orders',   path:'/admin/orders'      },
-              { icon:<FaCog        size={20} color="#94A3B8"/>, label:'Settings',    path:'/admin/settings'    },
+              { icon:<FaUserCog    size={20} color="#FF6B35"/>, label:'Users', path:'/admin/users'       },
+              { icon:<FaTags       size={20} color="#8B5CF6"/>, label:'Categories',   path:'/admin/categories'  },
+              { icon:<FaNewspaper  size={20} color="#0EA5E9"/>, label:'Blog',         path:'/admin/blog'        },
+              { icon:<FaClipboardList size={20} color="#22C55E"/>, label:'Orders', path:'/admin/orders'      },
+              { icon:<FaCog        size={20} color="#94A3B8"/>, label:'Settings',  path:'/admin/settings'    },
             ].map((a) => (
               <button key={a.label} className="dash-action-btn" onClick={() => navigate(a.path)}>
                 <div className="dash-action-icon">{a.icon}</div>

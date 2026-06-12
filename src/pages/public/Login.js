@@ -115,8 +115,8 @@ const Login = () => {
             </div>
 
             <div className="auth-forgot">
-              <span onClick={() => showError('Fonctionnalité bientôt disponible')} className="auth-forgot-link">
-                Mot de passe oublié ?
+              <span onClick={() => showError('Coming soon')} className="auth-forgot-link">
+                Forgot password?
               </span>
             </div>
 

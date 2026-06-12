@@ -1,27 +1,24 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
   FaArrowLeft, FaHome, FaClipboardList, FaMoneyBillWave, FaUser,
   FaTrophy, FaClock, FaStar, FaCheckCircle, FaTimesCircle, FaChartLine,
-  FaCalendarWeek, FaCalendarAlt
+  FaCalendarWeek, FaCalendarAlt, FaMapMarkerAlt, FaCar
 } from 'react-icons/fa';
 import { statsService } from '../../services/api';
-import { showError } from '../../components/common/ToastNotifications';
+import { showSuccess, showError } from '../../components/common/ToastNotifications';
 import DashboardShell from '../../components/layout/DashboardShell';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
-import { formatPrice } from '../../utils/formatters';
 
+// Fields returned by GET /stats/driver after adaptKeys():
+// { isOnline, completedDeliveries, activeDeliveries, averageRating, earnings: { todayEarnings, weekEarnings, monthEarnings } }
 const DEFAULT_STATS = {
-  active_deliveries: 0,
-  completed_deliveries: 0,
-  total_deliveries: 0,
-  cancelled_deliveries: 0,
-  completionRate: 0,
-  average_rating: 0,
-  average_delivery_time: 0,
-  total_earnings: 0,
-  is_online: false,
+  isOnline: false,
+  completedDeliveries: 0,
+  activeDeliveries: 0,
+  averageRating: 0,
+  earnings: { todayEarnings: 0, weekEarnings: 0, monthEarnings: 0 },
 };
 
 const PerformanceStats = () => {
@@ -31,35 +28,43 @@ const PerformanceStats = () => {
   const [stats, setStats] = useState(DEFAULT_STATS);
   const [selectedPeriod, setSelectedPeriod] = useState('all');
 
-  const fetchDriverStats = useCallback(async () => {
+  useEffect(() => {
+    fetchDriverStats();
+  }, []);
+
+  const fetchDriverStats = async () => {
     try {
       setError(null);
       const response = await statsService.getDriverStats();
-      const s = response || {};
-      const total = (s.completed_deliveries || 0) + (s.cancelled_deliveries || 0) + (s.active_deliveries || 0);
-      const completionRate = total > 0 ? Math.round(((s.completed_deliveries || 0) / total) * 100) : 0;
-      setStats({ ...DEFAULT_STATS, ...s, completionRate });
+      console.log('PerformanceStats RAW:', JSON.stringify(response, null, 2));
+      // Merge with defaults to avoid undefined
+      setStats({ ...DEFAULT_STATS, ...(response || {}) });
+      setLoading(false);
     } catch (error) {
       console.error('Failed to fetch driver stats:', error);
-      showError('Unable to load statistics');
+      showError('Failed to load performance statistics');
       setError('Unable to load statistics. Please try again.');
-    } finally { setLoading(false); }
-  }, []);
-
-  useEffect(() => { fetchDriverStats(); }, [fetchDriverStats]);
-
-  const periodStats = {
-    delivered: stats.completed_deliveries || 0,
-    cancelled: stats.cancelled_deliveries || 0,
-    pending: stats.active_deliveries || 0,
+      setLoading(false);
+    }
   };
+
+  const getPeriodStats = () => {
+    return {
+      delivered: stats.completedDeliveries || 0,
+      cancelled: 0,
+      pending: stats.activeDeliveries || 0,
+    };
+  };
+
+  const periodStats = getPeriodStats();
 
   if (loading) {
     return (
       <DashboardShell>
       <div style={styles.loadingContainer}>
         <div style={styles.spinner}></div>
-        <p style={styles.loadingText}>Loading performance stats…</p>
+        <p style={styles.loadingText}>Loading performance stats...</p>
+        <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
       </div>
       </DashboardShell>
     );
@@ -93,29 +98,33 @@ const PerformanceStats = () => {
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} style={styles.metricsGrid}>
-        <div style={styles.metricCard}><div style={styles.metricIcon}><FaTrophy size={24} color="#FF6B35" /></div><div style={styles.metricInfo}><div style={styles.metricValue}>{stats.completionRate}%</div><div style={styles.metricLabel}>Completion Rate</div></div></div>
-        <div style={styles.metricCard}><div style={styles.metricIcon}><FaStar size={24} color="#FFB800" /></div><div style={styles.metricInfo}><div style={styles.metricValue}>{Number(stats.average_rating || 0).toFixed(1)}</div><div style={styles.metricLabel}>Average Rating</div></div></div>
-        <div style={styles.metricCard}><div style={styles.metricIcon}><FaClock size={24} color="#3B82F6" /></div><div style={styles.metricInfo}><div style={styles.metricValue}>{stats.average_delivery_time || 0} min</div><div style={styles.metricLabel}>Avg Delivery Time</div></div></div>
-        <div style={styles.metricCard}><div style={styles.metricIcon}><FaChartLine size={24} color="#22C55E" /></div><div style={styles.metricInfo}><div style={styles.metricValue}>{stats.total_deliveries}</div><div style={styles.metricLabel}>Total Deliveries</div></div></div>
+        <div style={styles.metricCard}><div style={styles.metricIcon}><FaTrophy size={24} color="#FF6B35" /></div><div style={styles.metricInfo}><div style={styles.metricValue}>{stats.completedDeliveries || 0}</div><div style={styles.metricLabel}>Deliveries</div></div></div>
+        <div style={styles.metricCard}><div style={styles.metricIcon}><FaStar size={24} color="#FFB800" /></div><div style={styles.metricInfo}><div style={styles.metricValue}>{Number(stats.averageRating || 0).toFixed(1)}</div><div style={styles.metricLabel}>Average Rating</div></div></div>
+        <div style={styles.metricCard}><div style={styles.metricIcon}><FaCheckCircle size={24} color="#3B82F6" /></div><div style={styles.metricInfo}><div style={styles.metricValue}>{stats.completedDeliveries}</div><div style={styles.metricLabel}>Completed</div></div></div>
+        <div style={styles.metricCard}><div style={styles.metricIcon}><FaChartLine size={24} color="#22C55E" /></div><div style={styles.metricInfo}><div style={styles.metricValue}>{stats.completedDeliveries + stats.activeDeliveries}</div><div style={styles.metricLabel}>Total Deliveries</div></div></div>
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} style={styles.breakdownCard}>
         <h3 style={styles.cardTitle}>Delivery Breakdown</h3>
         <div style={styles.breakdownGrid}>
-          <div style={styles.breakdownItem}><div style={styles.breakdownIcon}><FaCheckCircle size={20} color="#22C55E" /></div><div><div style={styles.breakdownValue}>{periodStats.delivered}</div><div style={styles.breakdownLabel}>Completed</div></div></div>
-          <div style={styles.breakdownItem}><div style={styles.breakdownIcon}><FaTimesCircle size={20} color="#EF4444" /></div><div><div style={styles.breakdownValue}>{periodStats.cancelled}</div><div style={styles.breakdownLabel}>Cancelled</div></div></div>
-          <div style={styles.breakdownItem}><div style={styles.breakdownIcon}><FaClipboardList size={20} color="#F59E0B" /></div><div><div style={styles.breakdownValue}>{periodStats.pending}</div><div style={styles.breakdownLabel}>Active</div></div></div>
+          <div style={styles.breakdownItem}><div style={styles.breakdownIcon}><FaCheckCircle size={20} color="#22C55E" /></div><div><div style={styles.breakdownValue}>{periodStats.delivered || 0}</div><div style={styles.breakdownLabel}>Completed</div></div></div>
+          <div style={styles.breakdownItem}><div style={styles.breakdownIcon}><FaTimesCircle size={20} color="#EF4444" /></div><div><div style={styles.breakdownValue}>{periodStats.cancelled || 0}</div><div style={styles.breakdownLabel}>Cancelled</div></div></div>
+          <div style={styles.breakdownItem}><div style={styles.breakdownIcon}><FaClipboardList size={20} color="#F59E0B" /></div><div><div style={styles.breakdownValue}>{periodStats.pending || 0}</div><div style={styles.breakdownLabel}>Active</div></div></div>
         </div>
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} style={styles.infoCard}>
-        <h3 style={styles.cardTitle}>Info</h3>
-        <div style={styles.infoRow}><div style={styles.infoLabel}><FaUser size={14} /> Status</div><div style={{...styles.infoValue, ...(stats.is_online ? styles.onlineStatus : styles.offlineStatus)}}>{stats.is_online ? 'Online' : 'Offline'}</div></div>
+        <h3 style={styles.cardTitle}>Profile Settings</h3>
+        <div style={styles.infoRow}><div style={styles.infoLabel}><FaMapMarkerAlt size={14} /> Service Zone</div><div style={styles.infoValue}>{stats.serviceZone || 'Not set'}</div></div>
+        <div style={styles.infoRow}><div style={styles.infoLabel}><FaCar size={14} /> Price per km</div><div style={styles.infoValue}>{stats.pricePerKm} DA</div></div>
+        <div style={styles.infoRow}><div style={styles.infoLabel}><FaUser size={14} /> Status</div><div style={{...styles.infoValue, ...(stats.isOnline ? styles.onlineStatus : styles.offlineStatus)}}>{stats.isOnline ? 'Online' : 'Offline'}</div></div>
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} style={styles.earningsCard}>
         <h3 style={styles.cardTitle}>Earnings Summary</h3>
-        <div style={styles.earningsRow}><div style={styles.earningsLabel}>Total Earnings</div><div style={styles.earningsValue}>{formatPrice(stats.total_earnings || 0)}</div></div>
+        <div style={styles.earningsRow}><div style={styles.earningsLabel}>Today</div><div style={styles.earningsValue}>{stats.earnings?.todayEarnings || 0} DA</div></div>
+        <div style={styles.earningsRow}><div style={styles.earningsLabel}>This Week</div><div style={styles.earningsValue}>{stats.earnings?.weekEarnings || 0} DA</div></div>
+        <div style={styles.earningsRow}><div style={styles.earningsLabel}>This Month</div><div style={styles.earningsValue}>{stats.earnings?.monthEarnings || 0} DA</div></div>
       </motion.div>
     </div>
     </DashboardShell>
@@ -129,6 +138,7 @@ const styles = {
   spinner: { width: '45px', height: '45px', border: '3px solid #E5E5E5', borderTopColor: '#FF6B35', borderRadius: '50%', animation: 'spin 1s linear infinite' },
   loadingText: { marginTop: '16px', color: '#FF6B35', fontSize: '14px' },
   header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' },
+  backBtn: { background: 'white', border: 'none', width: '38px', height: '38px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,0.05)', color: '#FF6B35' },
   title: { fontSize: '20px', fontWeight: 'bold', color: '#1E293B', margin: 0 },
   placeholder: { width: '38px' },
   periodSelector: { display: 'flex', gap: '8px', marginBottom: '20px', background: 'white', padding: '6px', borderRadius: '30px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' },

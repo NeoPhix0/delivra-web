@@ -5,7 +5,7 @@ const LanguageContext = createContext();
 
 export const LanguageProvider = ({ children }) => {
   const [language, setLanguage] = useState(
-    localStorage.getItem('delivra_lang') || 'FR'
+    localStorage.getItem('delivra_lang') || 'EN'
   );
 
   const toggleLanguage = () => {

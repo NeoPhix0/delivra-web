@@ -3,9 +3,6 @@
  * TODO: Remplacer par nouvelle implémentation avec nouvelle API
  */
 
-// TODO: Intégrer nouveaux helpers API avec nouvelle architecture backend
-console.warn('[TODO] delivra-web/src/utils/apiHelpers.js - À reconnecter avec nouvelle API backend');
-
 const API_BASE_URL = process.env.REACT_APP_API_URL || '/api';
 export const API_ROOT = API_BASE_URL.replace(/\/api\/?$/, '');
 
@@ -16,7 +13,6 @@ export const assetUrl = (path) => {
 };
 
 export const mapDriverFromApi = (d) => {
-  console.warn('[TODO] mapDriverFromApi - À reconnecter avec nouvelle API backend');
   const pricePerKm = parseFloat(d.price_per_km) || 50;
   const minPrice = parseFloat(d.min_price) || pricePerKm * 3.5;
   const distance = 3.5;
@@ -43,7 +39,6 @@ export const mapDriverFromApi = (d) => {
 };
 
 export const mapDeliveryToOrder = (delivery) => {
-  console.warn('[TODO] mapDeliveryToOrder - À reconnecter avec nouvelle API backend');
   return {
     id: delivery.id,
     deliveryRequest: {

@@ -4,3 +4,4 @@ build/
 .expo/
 .expo-shared/
 coverage/
+.env

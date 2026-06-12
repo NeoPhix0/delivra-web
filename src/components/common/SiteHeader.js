@@ -10,8 +10,9 @@ import Avatar from 'react-avatar';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { userService } from '../../services/api';
-import { SIDEBAR_NAV as NAV, ROLE_HOME } from '../../navigation';
+import { NAV, ROLE_HOME } from '../../navigation';
 import '../../pages/public/Welcome.css';
+import logoSrc from '../../logo.svg';
 
 /**
  * Construit la navigation rôle pour le SiteHeader public.
@@ -19,7 +20,6 @@ import '../../pages/public/Welcome.css';
  * avec des labels anglais et des icônes React elements.
  */
 const buildRoleNav = (role) => {
-  if (!role || !NAV[role]) return [];
   const items = NAV[role] || [];
   return items.map((item) => {
     const IconComp = item.icon;
@@ -49,10 +49,9 @@ const SiteHeader = () => {
       return;
     }
     userService.getProfile()
-      .then((res) => {
-        const user = res.user || res;
-        if (user.profile_picture) {
-          setProfilePicture(user.profile_picture);
+      .then((user) => {
+        if (user.avatar) {
+          setProfilePicture(user.avatar);
           setAvatarError(false);
         }
       })
@@ -95,7 +94,7 @@ const SiteHeader = () => {
       {/* ── Barre principale ── */}
       <div className="welcome-header-inner">
         <div className="welcome-brand" onClick={() => navigate('/welcome')}>
-          <FaMotorcycle size={26} color="#FF6B35" />
+          <img src={logoSrc} alt="Delivra" style={{ height: '32px', width: 'auto' }} />
           <span>Delivra</span>
         </div>
 
@@ -145,7 +144,7 @@ const SiteHeader = () => {
                   />
                 ) : (
                   <Avatar
-                    name={userName || 'U'}
+                    name={userName || userEmail || 'U'}
                     size="28"
                     round={true}
                     color="#FF6B35"

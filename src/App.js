@@ -4,7 +4,6 @@ import AppRoutes from './routes';
 import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
 import AccessibilityProvider from './components/common/AccessibilityProvider';
-import ErrorBoundary from './components/common/ErrorBoundary';
 import './styles/design-system.css';
 import './styles/animations.css';
 import './styles/responsive.css';
@@ -12,7 +11,6 @@ import './styles/dashboard.css';
 
 function App() {
   return (
-    <ErrorBoundary>
     <LanguageProvider>
     <AuthProvider>
       <AccessibilityProvider>
@@ -47,7 +45,6 @@ function App() {
       </AccessibilityProvider>
     </AuthProvider>
     </LanguageProvider>
-    </ErrorBoundary>
   );
 }
 

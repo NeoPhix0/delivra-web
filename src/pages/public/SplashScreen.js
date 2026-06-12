@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { FaMotorcycle } from 'react-icons/fa';
+import logoSrc from '../../logo.svg';
 
 const SplashScreen = () => {
   const navigate = useNavigate();
@@ -27,7 +27,7 @@ const SplashScreen = () => {
           transition={{ duration: 1.5, repeat: Infinity }}
           style={styles.logoWrapper}
         >
-          <FaMotorcycle size={80} color="#FF6B35" />
+          <img src={logoSrc} alt="Delivra" style={{ height: '80px', width: 'auto' }} />
         </motion.div>
         
         <motion.h1

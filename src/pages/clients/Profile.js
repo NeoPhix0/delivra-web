@@ -3,8 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
   FaUser, FaEnvelope, FaPhone, FaCalendarAlt, FaEdit, FaSave, FaTimes, 
-  FaSignOutAlt, FaBox, FaCheckCircle, FaStar,
-  FaArrowLeft, FaCamera
+  FaSignOutAlt, FaArrowLeft, FaCamera
 } from 'react-icons/fa';
 import Avatar from 'react-avatar';
 import { showSuccess, showError } from '../../components/common/ToastNotifications';
@@ -22,45 +21,36 @@ const Profile = () => {
     name: '',
     email: '',
     phone: '',
-    avatar: '👤',
+    avatar: null,
     joinDate: ''
   });
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState({});
   const [loading, setLoading] = useState(true);
-  const [stats] = useState({
-    totalOrders: 0,
-    completedOrders: 0,
-    averageRating: 0
-  });
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const response = await userService.getProfile();
-        const user = response.user || response;
-        console.log('Profile loaded:', user);
-        
-        const avatarUrl = user.profile_picture || null;
+        const user = await userService.getProfile();
+        console.log('Client Profile RAW:', JSON.stringify(user, null, 2));
         
         setUserData({
           id: user.id,
-          name: user.full_name || localStorage.getItem('userName') || 'User',
-          email: user.email || localStorage.getItem('userEmail') || '',
-          phone: user.phone || '+213 555 123 456',
-          avatar: avatarUrl,
-          joinDate: new Date(user.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) || 'January 2024'
+          name: user.fullName || '—',
+          email: user.email || '—',
+          phone: user.phone || '—',
+          avatar: user.avatar || null,
+          joinDate: new Date(user.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) || '—'
         });
         
         setEditData({
-          name: user.full_name || '',
+          name: user.fullName || '',
           email: user.email || '',
           phone: user.phone || ''
         });
         
-        // Mettre à jour localStorage avec les dernières données
-        if (user.full_name) localStorage.setItem('userName', user.full_name);
+        if (user.fullName) localStorage.setItem('userName', user.fullName);
         if (user.phone) localStorage.setItem('userPhone', user.phone);
         
       } catch (error) {
@@ -71,11 +61,11 @@ const Profile = () => {
         const phone = localStorage.getItem('userPhone') || '+213 555 123 456';
         
         setUserData({
-          name: name,
-          email: email,
-          phone: phone,
-          avatar: '👤',
-          joinDate: 'January 2024'
+          name: name || '—',
+          email: email || '—',
+          phone: phone || '—',
+          avatar: null,
+          joinDate: '—'
         });
       } finally {
         setLoading(false);
@@ -92,9 +82,9 @@ const Profile = () => {
   const handleCancelEdit = () => {
     setIsEditing(false);
     setEditData({
-      name: userData.name,
-      email: userData.email,
-      phone: userData.phone
+      name: userData.name === '—' ? '' : userData.name,
+      email: userData.email === '—' ? '' : userData.email,
+      phone: userData.phone === '—' ? '' : userData.phone
     });
   };
 
@@ -105,10 +95,9 @@ const Profile = () => {
     }
     
     try {
-      await userService.updateProfile({
-        full_name: editData.name,
-        phone: editData.phone
-      });
+      const savePayload = { fullName: editData.name, phone: editData.phone };
+      console.log('Save profile payload:', JSON.stringify(savePayload, null, 2));
+      await userService.updateProfile(savePayload);
       
       setUserData({
         ...userData,
@@ -166,8 +155,8 @@ const Profile = () => {
 
       const response = await userService.uploadProfilePicture(formData);
       
-      console.log('Upload response:', response);
-      const imageUrl = response.profile_picture || URL.createObjectURL(file);
+      console.log('Upload response:', JSON.stringify(response, null, 2));
+      const imageUrl = response.url || response.profilePicture || URL.createObjectURL(file);
       console.log('Setting avatar to:', imageUrl);
       
       setUserData(prev => ({
@@ -252,7 +241,6 @@ const Profile = () => {
           <div style={{display: userData.avatar && userData.avatar !== '👤' ? 'none' : 'flex', ...styles.avatarFallback}}>
             <Avatar 
               name={userData.name} 
-              email={userData.email}
               size="100" 
               round={true}
               color="#FF6B35"
@@ -292,43 +280,6 @@ const Profile = () => {
         >
           <FaCalendarAlt size={12} /> Member since {userData.joinDate}
         </motion.p>
-      </motion.div>
-
-      {/* Stats Section */}
-      <motion.div
-        custom={1}
-        initial="hidden"
-        animate="visible"
-        variants={cardVariants}
-        style={styles.statsSection}
-      >
-        <div style={styles.statCard}>
-          <div style={styles.statIconWrapper}>
-            <FaBox size={24} color="#FF6B35" />
-          </div>
-          <div style={styles.statInfo}>
-            <span style={styles.statValue}>{stats.totalOrders}</span>
-            <span style={styles.statLabel}>Total Orders</span>
-          </div>
-        </div>
-        <div style={styles.statCard}>
-          <div style={styles.statIconWrapperGreen}>
-            <FaCheckCircle size={24} color="#4CAF50" />
-          </div>
-          <div style={styles.statInfo}>
-            <span style={styles.statValue}>{stats.completedOrders}</span>
-            <span style={styles.statLabel}>Completed</span>
-          </div>
-        </div>
-        <div style={styles.statCard}>
-          <div style={styles.statIconWrapperYellow}>
-            <FaStar size={24} color="#FFB800" />
-          </div>
-          <div style={styles.statInfo}>
-            <span style={styles.statValue}>{stats.averageRating}</span>
-            <span style={styles.statLabel}>Rating</span>
-          </div>
-        </div>
       </motion.div>
 
       {/* Profile Info Section */}

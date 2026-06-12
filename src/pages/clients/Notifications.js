@@ -17,28 +17,46 @@ const Notifications = () => {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
 
-  useEffect(() => { fetchNotifications(); }, []);
+  useEffect(() => {
+    fetchNotifications();
+  }, []);
 
   const fetchNotifications = async () => {
     try {
-      const response = await notificationService.getNotifications();
-      const notificationsList = Array.isArray(response) ? response : [];
+      const response = await notificationService.getUserNotifications();
+      console.log('Notifications response:', response);
+      
+      const notificationsList = response.notifications || response || [];
+      
       const formattedNotifications = notificationsList.map((n, index) => ({
         id: n.id || index,
-        type: n.type || 'info',
+        type: getNotificationType(n.type || n.title),
         title: n.title || 'Notification',
-        message: n.message || '',
-        time: formatTime(n.created_at),
-        read: n.is_read || false,
-        icon: getNotificationIcon(n.type || 'info'),
-        bgColor: getNotificationBgColor(n.type || 'info'),
+        message: n.message || n.content || '',
+        time: formatTime(n.created_at || n.createdAt),
+        read: n.is_read || n.read || false,
+        icon: getNotificationIcon(n.type || n.title),
+        bgColor: getNotificationBgColor(n.type || n.title),
+        data: n.data || {}
       }));
+      
       setNotifications(formattedNotifications);
     } catch (error) {
-      console.error('Error loading notifications:', error);
-      showError('Unable to load notifications');
+      console.error('Failed to load notifications:', error);
+      showError('Failed to load notifications');
       setNotifications([]);
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getNotificationType = (type) => {
+    if (!type) return 'info';
+    if (type.includes('order') || type.includes('delivery')) return 'order';
+    if (type.includes('driver')) return 'driver';
+    if (type.includes('promo') || type.includes('offer')) return 'promo';
+    if (type.includes('rate')) return 'rating';
+    return 'info';
   };
 
   const getNotificationIcon = (type) => {
@@ -67,9 +85,10 @@ const Notifications = () => {
     const diffMins = Math.floor(diffMs / 60000);
     const diffHours = Math.floor(diffMs / 3600000);
     const diffDays = Math.floor(diffMs / 86400000);
+
     if (diffMins < 1) return 'Just now';
     if (diffMins < 60) return `${diffMins} min ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
     if (diffDays === 1) return 'Yesterday';
     return `${diffDays} days ago`;
   };
@@ -83,31 +102,39 @@ const Notifications = () => {
 
   const markAsRead = async (id) => {
     try {
-      await notificationService.markAsRead(id);
-      setNotifications(notifications.map(n => n.id === id ? { ...n, read: true } : n));
+      await notificationService.markNotificationAsRead(id);
+      setNotifications(notifications.map(n => 
+        n.id === id ? { ...n, read: true } : n
+      ));
       showSuccess('Notification marked as read');
-    } catch (error) { console.error('Error marking as read:', error); }
+    } catch (error) {
+      console.error('Failed to mark as read:', error);
+    }
   };
 
   const markAllAsRead = async () => {
     try {
-      await notificationService.markAllAsRead();
+      await notificationService.markAllNotificationsAsRead();
       setNotifications(notifications.map(n => ({ ...n, read: true })));
       showSuccess('All notifications marked as read');
-    } catch (error) { console.error('Error marking all as read:', error); }
+    } catch (error) {
+      console.error('Failed to mark all as read:', error);
+    }
   };
 
-  const handleDelete = async (id) => {
+  const deleteNotification = async (id) => {
     try {
       await notificationService.deleteNotification(id);
       setNotifications(notifications.filter(n => n.id !== id));
       showSuccess('Notification deleted');
-    } catch (error) { console.error('Error deleting notification:', error); }
+    } catch (error) {
+      console.error('Failed to delete notification:', error);
+      setNotifications(notifications.filter(n => n.id !== id));
+    }
   };
 
   const clearAll = () => {
-    if (window.confirm('Delete all notifications?')) {
-      notifications.forEach(n => { if (!n.read) notificationService.deleteNotification(n.id).catch(() => {}); });
+    if (window.confirm('Are you sure you want to clear all notifications?')) {
       setNotifications([]);
       showSuccess('All notifications cleared');
     }
@@ -122,6 +149,7 @@ const Notifications = () => {
       <div style={styles.loadingContainer}>
         <div style={styles.spinner}></div>
         <p style={styles.loadingText}>Loading notifications...</p>
+        <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
       </div>
       </ClientLayout>
     );
@@ -137,10 +165,18 @@ const Notifications = () => {
       </motion.div>
 
       <div style={styles.statsBar}>
-        <div style={styles.statItem}><span style={styles.statValue}>{notifications.length}</span><span style={styles.statLabel}>Total</span></div>
+        <div style={styles.statItem}>
+          <span style={styles.statValue}>{notifications.length}</span>
+          <span style={styles.statLabel}>Total</span>
+        </div>
         <div style={styles.statDivider}></div>
-        <div style={styles.statItem}><span style={styles.statValue}>{unreadCount}</span><span style={styles.statLabel}>Unread</span></div>
-        {unreadCount > 0 && <button onClick={markAllAsRead} style={styles.markAllBtn}>Mark all as read</button>}
+        <div style={styles.statItem}>
+          <span style={styles.statValue}>{unreadCount}</span>
+          <span style={styles.statLabel}>Unread</span>
+        </div>
+        {unreadCount > 0 && (
+          <button onClick={markAllAsRead} style={styles.markAllBtn}>Mark all as read</button>
+        )}
       </div>
 
       <div style={styles.filterContainer}>
@@ -166,17 +202,19 @@ const Notifications = () => {
               whileHover={{ scale: 1.01 }}
               style={{...styles.notificationCard, backgroundColor: notif.read ? 'white' : notif.bgColor}}
             >
+              <div style={styles.notificationIcon}>{notif.icon}</div>
               <div style={styles.notificationContent}>
                 <div style={styles.notificationHeader}>
-                  <div style={styles.notificationIcon}>{notif.icon}</div>
                   <h4 style={styles.notificationTitle}>{notif.title}</h4>
                   {!notif.read && <span style={styles.unreadDot}></span>}
                 </div>
                 <p style={styles.notificationMessage}>{notif.message}</p>
                 <div style={styles.notificationFooter}>
                   <span style={styles.notificationTime}><FaClock size={10} /> {notif.time}</span>
-                  {!notif.read && <button onClick={() => markAsRead(notif.id)} style={styles.markReadBtn}>Mark read</button>}
-                  <button onClick={() => handleDelete(notif.id)} style={styles.deleteBtn}>Delete</button>
+                  {!notif.read && (
+                    <button onClick={() => markAsRead(notif.id)} style={styles.markReadBtn}>Mark as read</button>
+                  )}
+                  <button onClick={() => deleteNotification(notif.id)} style={styles.deleteBtn}>Delete</button>
                 </div>
               </div>
             </motion.div>
@@ -194,6 +232,7 @@ const styles = {
   spinner: { width: '45px', height: '45px', border: '3px solid #E5E5E5', borderTopColor: '#FF6B35', borderRadius: '50%', animation: 'spin 1s linear infinite' },
   loadingText: { marginTop: '16px', color: '#FF6B35', fontSize: '14px' },
   header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' },
+  backBtn: { background: 'white', border: 'none', width: '38px', height: '38px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,0.05)', color: '#FF6B35' },
   title: { fontSize: '20px', fontWeight: 'bold', color: '#1E293B', margin: 0 },
   clearBtn: { background: 'white', border: 'none', width: '38px', height: '38px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#EF4444', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' },
   statsBar: { display: 'flex', alignItems: 'center', gap: '16px', background: 'white', borderRadius: '20px', padding: '12px 20px', marginBottom: '20px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' },
@@ -211,12 +250,12 @@ const styles = {
   emptyTitle: { fontSize: '20px', fontWeight: '600', color: '#1E293B', marginBottom: '8px' },
   emptyText: { fontSize: '14px', color: '#64748B' },
   notificationsList: { display: 'flex', flexDirection: 'column', gap: '12px' },
-  notificationCard: { display: 'flex', gap: '14px', padding: '16px', borderRadius: '20px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' },
-  notificationIcon: { width: '36px', height: '36px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  notificationCard: { display: 'flex', gap: '14px', padding: '16px', borderRadius: '20px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)', transition: 'all 0.3s' },
+  notificationIcon: { width: '44px', height: '44px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   notificationContent: { flex: 1 },
   notificationHeader: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' },
   notificationTitle: { fontSize: '15px', fontWeight: '600', color: '#1E293B', margin: 0 },
-  unreadDot: { width: '8px', height: '8px', borderRadius: '50%', background: '#FF6B35', flexShrink: 0 },
+  unreadDot: { width: '8px', height: '8px', borderRadius: '50%', background: '#FF6B35' },
   notificationMessage: { fontSize: '13px', color: '#64748B', marginBottom: '10px', lineHeight: '1.4' },
   notificationFooter: { display: 'flex', alignItems: 'center', gap: '12px' },
   notificationTime: { fontSize: '10px', color: '#94A3B8', display: 'flex', alignItems: 'center', gap: '4px' },

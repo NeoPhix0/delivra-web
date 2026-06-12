@@ -9,7 +9,6 @@ import { showSuccess } from '../../components/common/ToastNotifications';
 import { driverService } from '../../services/api';
 import DashboardShell from '../../components/layout/DashboardShell';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
-import { formatPrice, formatDate as fmtDate } from '../../utils/formatters';
 
 const Earnings = () => {
   const navigate = useNavigate();
@@ -31,17 +30,23 @@ const Earnings = () => {
     if (showRefreshing) setRefreshing(true);
     try {
       const [earningsRes, statsRes] = await Promise.all([
-        driverService.getEarnings(),
+        driverService.getEarnings({ period }),
         driverService.getEarningsStats()
       ]);
 
-      const txList = Array.isArray(earningsRes) ? earningsRes : earningsRes?.transactions || [];
-      const totalAmount = statsRes?.total || 0;
-      const chart = Array(7).fill(0);
+      const raw = earningsRes.earnings || earningsRes || {};
+      const txList = raw.transactions || earningsRes.transactions || [];
+      const totalAmount = raw.total || raw.amount || 0;
+      const change = raw.change || raw.percentage_change || '0%';
+      const chart = raw.chart_data || raw.chartData || Array(7).fill(0);
 
       setEarningsData(prev => ({
         ...prev,
-        [period]: { amount: totalAmount, change: '0%', chartData: chart }
+        [period]: {
+          amount: totalAmount,
+          change: typeof change === 'number' ? `${change > 0 ? '+' : ''}${change}%` : String(change),
+          chartData: chart.length === 7 ? chart : Array(7).fill(0)
+        }
       }));
       setTransactions(txList);
       if (statsRes) setStats(statsRes);
@@ -54,7 +59,9 @@ const Earnings = () => {
     }
   }, []);
 
-  useEffect(() => { fetchEarnings(selectedPeriod); }, [selectedPeriod, fetchEarnings]);
+  useEffect(() => {
+    fetchEarnings(selectedPeriod);
+  }, [selectedPeriod, fetchEarnings]);
 
   const handleWithdraw = () => showSuccess('Withdrawal request sent!');
 
@@ -72,14 +79,22 @@ const Earnings = () => {
   const chartValues = currentData.chartData;
   const maxChartValue = Math.max(...chartValues, 1);
 
-  const formatDate = (dateStr) => fmtDate(dateStr);
+  const formatDate = (dateStr) => {
+    if (!dateStr) return '';
+    try {
+      return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    } catch {
+      return dateStr;
+    }
+  };
 
   if (loading) {
     return (
       <DashboardShell>
       <div style={styles.loadingContainer}>
-        <div className="dash-spinner" />
-        <p style={styles.loadingText}>Loading earnings…</p>
+        <div style={styles.spinner}></div>
+        <p style={styles.loadingText}>Loading earnings...</p>
+        <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
       </div>
       </DashboardShell>
     );
@@ -88,6 +103,8 @@ const Earnings = () => {
   return (
     <DashboardShell>
     <div style={styles.container}>
+      <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+
       <motion.div initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4 }} style={styles.header}>
         <GlobalBackButton />
         <h1 style={styles.title}>Earnings</h1>
@@ -98,17 +115,17 @@ const Earnings = () => {
 
       {stats && (
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} style={styles.summaryRow}>
-          <div style={styles.summaryItem}><div style={styles.summaryValue}>{formatPrice(stats.today || 0)}</div><div style={styles.summaryLabel}>Today</div></div>
+          <div style={styles.summaryItem}><div style={styles.summaryValue}>{(stats.todayEarnings || 0).toLocaleString()} DA</div><div style={styles.summaryLabel}>Today</div></div>
           <div style={styles.summaryDivider}></div>
-          <div style={styles.summaryItem}><div style={styles.summaryValue}>{formatPrice(stats.week || 0)}</div><div style={styles.summaryLabel}>This Week</div></div>
+          <div style={styles.summaryItem}><div style={styles.summaryValue}>{(stats.weekEarnings || 0).toLocaleString()} DA</div><div style={styles.summaryLabel}>This Week</div></div>
           <div style={styles.summaryDivider}></div>
-          <div style={styles.summaryItem}><div style={styles.summaryValue}>{formatPrice(stats.month || 0)}</div><div style={styles.summaryLabel}>This Month</div></div>
+          <div style={styles.summaryItem}><div style={styles.summaryValue}>{(stats.monthEarnings || 0).toLocaleString()} DA</div><div style={styles.summaryLabel}>This Month</div></div>
         </motion.div>
       )}
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} style={styles.totalCard}>
-        <div style={styles.totalLabel}>{getPeriodLabel()} — Earnings</div>
-        <div style={styles.totalAmount}>{formatPrice(currentData.amount)}</div>
+        <div style={styles.totalLabel}>{getPeriodLabel()} Earnings</div>
+        <div style={styles.totalAmount}>{currentData.amount.toLocaleString()} DA</div>
         <div style={styles.totalTrend}><span style={styles.trendUp}>{currentData.change}</span><span style={styles.trendText}>vs last period</span></div>
       </motion.div>
 
@@ -119,7 +136,7 @@ const Earnings = () => {
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} style={styles.chartCard}>
-        <div style={styles.cardHeader}><h3 style={styles.cardTitle}>Earnings Overview</h3><span style={styles.chartHint}>{getPeriodLabel()}</span></div>
+        <div style={styles.cardHeader}><h3 style={styles.cardTitle}>Earnings Overview</h3><span style={styles.chartHint}>{getPeriodLabel()} earnings</span></div>
         <div style={styles.chartContainer}>
           {chartValues.map((value, idx) => {
             const height = (value / maxChartValue) * 120;
@@ -143,8 +160,8 @@ const Earnings = () => {
           transactions.map((t, idx) => (
             <div key={t.id || idx} style={{...styles.transactionItem, borderBottom: idx === transactions.length - 1 ? 'none' : '1px solid #F1F5F9' }}>
               <div style={styles.transactionIcon}>💰</div>
-              <div style={styles.transactionInfo}><div style={styles.transactionCustomer}>{t.client_name || t.customer || 'Delivery'}</div><div style={styles.transactionTime}>{formatDate(t.completed_at || t.date || t.created_at)}{t.distance ? ` • ${t.distance} km` : ''}</div></div>
-              <div style={styles.transactionAmount}>+{formatPrice(t.driver_earnings || t.amount || 0)}</div>
+              <div style={styles.transactionInfo}><div style={styles.transactionCustomer}>Delivery</div><div style={styles.transactionTime}>{formatDate(t.updatedAt || t.createdAt)}</div></div>
+              <div style={styles.transactionAmount}>+{(t.totalPrice || 0).toLocaleString()} DA</div>
             </div>
           ))
         )}
@@ -159,8 +176,10 @@ const Earnings = () => {
 const styles = {
   container: { minHeight: '100vh', background: 'linear-gradient(135deg, #FFF5F0, #FFE8E0)', padding: '20px', paddingBottom: '20px' },
   loadingContainer: { minHeight: '100vh', background: 'linear-gradient(135deg, #FFF5F0, #FFE8E0)', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' },
+  spinner: { width: '45px', height: '45px', border: '3px solid #E5E5E5', borderTopColor: '#FF6B35', borderRadius: '50%', animation: 'spin 1s linear infinite' },
   loadingText: { marginTop: '16px', color: '#FF6B35', fontSize: '14px' },
   header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' },
+  backBtn: { background: 'white', border: 'none', width: '38px', height: '38px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,0.05)', color: '#FF6B35' },
   refreshBtn: { background: 'white', border: 'none', width: '38px', height: '38px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,0.05)', color: '#FF6B35' },
   title: { fontSize: '20px', fontWeight: 'bold', color: '#1E293B', margin: 0 },
   summaryRow: { background: 'white', borderRadius: '20px', padding: '16px 24px', marginBottom: '16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' },
