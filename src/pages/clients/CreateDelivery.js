@@ -9,6 +9,7 @@ import { showSuccess, showError } from '../../components/common/ToastNotificatio
 import { deliveryService, categoryService } from '../../services/api';
 import ClientLayout from '../../components/layout/ClientLayout';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
+import AddressAutocomplete from '../../components/common/AddressAutocomplete';
 
 const CreateDelivery = () => {
   const navigate = useNavigate();
@@ -21,7 +22,11 @@ const CreateDelivery = () => {
     deliveryPhone: '',
     description: '',
     weight: '',
-    image: null
+    image: null,
+    pickupLat: null,
+    pickupLng: null,
+    deliveryLat: null,
+    deliveryLng: null,
   });
   const [imagePreview, setImagePreview] = useState(null);
 
@@ -397,13 +402,17 @@ const CreateDelivery = () => {
                 <label style={styles.label}>
                   <FaMapMarkerAlt size={14} color="#FF6B35" /> Pickup Address
                 </label>
-                <input
-                  type="text"
+                <AddressAutocomplete
                   name="pickupAddress"
-                  placeholder="Enter pickup address"
-                  style={styles.input}
                   value={formData.pickupAddress}
-                  onChange={handleChange}
+                  onChange={(value) => setFormData(prev => ({ ...prev, pickupAddress: value }))}
+                  onSelect={({ address, lat, lng }) => setFormData(prev => ({
+                    ...prev,
+                    pickupAddress: address,
+                    pickupLat: lat,
+                    pickupLng: lng,
+                  }))}
+                  placeholder="Search pickup address..."
                   required
                 />
               </div>
@@ -431,13 +440,17 @@ const CreateDelivery = () => {
                 <label style={styles.label}>
                   <FaMapMarkerAlt size={14} color="#4CAF50" /> Delivery Address
                 </label>
-                <input
-                  type="text"
+                <AddressAutocomplete
                   name="deliveryAddress"
-                  placeholder="Enter delivery address"
-                  style={styles.input}
                   value={formData.deliveryAddress}
-                  onChange={handleChange}
+                  onChange={(value) => setFormData(prev => ({ ...prev, deliveryAddress: value }))}
+                  onSelect={({ address, lat, lng }) => setFormData(prev => ({
+                    ...prev,
+                    deliveryAddress: address,
+                    deliveryLat: lat,
+                    deliveryLng: lng,
+                  }))}
+                  placeholder="Search delivery address..."
                   required
                 />
               </div>

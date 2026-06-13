@@ -2,11 +2,13 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  FaBell, FaPowerOff, FaMoneyBillWave, FaCheckCircle,
+  FaPowerOff, FaMoneyBillWave, FaCheckCircle,
   FaMapMarkerAlt, FaStar, FaTruck, FaSync, FaInbox,
 } from 'react-icons/fa';
 import { showSuccess, showError } from '../../components/common/ToastNotifications';
-import { driverService, statsService, notificationService } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import { useNotifications } from '../../hooks/useNotifications';
+import { driverService, statsService } from '../../services/api';
 import DashboardShell from '../../components/layout/DashboardShell';
 
 const DriverDashboard = () => {
@@ -20,7 +22,8 @@ const DriverDashboard = () => {
   const [isOnline,             setIsOnline]             = useState(false);
   const [togglingStatus,       setTogglingStatus]       = useState(false);
   const [availableDeliveries,  setAvailableDeliveries]  = useState([]);
-  const [notifCount,           setNotifCount]           = useState(0);
+  const { user } = useAuth();
+  const { unreadCount } = useNotifications(user);
 
   const fetchData = useCallback(async () => {
     try {
@@ -34,16 +37,12 @@ const DriverDashboard = () => {
       setIsOnline(statsData?.isOnline ?? false);
       const list = Array.isArray(deliveriesData) ? deliveriesData : (deliveriesData?.deliveries || []);
       setAvailableDeliveries(Array.isArray(list) ? list : []);
-      try {
-        const unread = await notificationService.getUnreadCount(userId);
-        setNotifCount(unread?.count || 0);
-      } catch (_) {}
     } catch {
       setError('Failed to load data.');
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -99,7 +98,7 @@ const DriverDashboard = () => {
 
   if (loading) {
     return (
-      <DashboardShell notificationCount={notifCount} onRefresh={fetchData}>
+      <DashboardShell notificationCount={unreadCount} onRefresh={fetchData}>
         <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }}>
           <div className="dash-loading-wrap">
             <div className="dash-spinner" />
@@ -112,7 +111,7 @@ const DriverDashboard = () => {
 
   if (error) {
     return (
-      <DashboardShell notificationCount={notifCount} onRefresh={fetchData}>
+      <DashboardShell notificationCount={unreadCount} onRefresh={fetchData}>
         <div className="dash-loading-wrap">
           <p style={{ color:'#EF4444', marginBottom:12 }}>{error}</p>
           <button className="dash-btn dash-btn-primary" onClick={fetchData}>
@@ -124,7 +123,7 @@ const DriverDashboard = () => {
   }
 
   return (
-    <DashboardShell notificationCount={notifCount} onRefresh={fetchData}>
+    <DashboardShell notificationCount={unreadCount} onRefresh={fetchData}>
       <div>
 
         {/* Welcome */}
@@ -138,20 +137,6 @@ const DriverDashboard = () => {
           <div className="dash-welcome-text">
             <h1 className="dash-welcome-title">Hello, {driverName} 👋</h1>
             <p className="dash-welcome-sub">Ready to deliver today?</p>
-          </div>
-          <div className="dash-welcome-actions">
-            <button
-              className="dash-topbar-icon-btn"
-              onClick={() => navigate('/driver/requests')}
-              style={{ background:'#fff', border:'1px solid #E2E8F0', borderRadius:10, width:40, height:40, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', color:'#64748B', position:'relative' }}
-            >
-              <FaBell size={16} />
-              {notifCount > 0 && (
-                <span style={{ position:'absolute', top:-4, right:-4, background:'#FF6B35', color:'#fff', borderRadius:'50%', width:16, height:16, fontSize:9, display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700 }}>
-                  {notifCount > 99 ? '99+' : notifCount}
-                </span>
-              )}
-            </button>
           </div>
         </motion.div>
 

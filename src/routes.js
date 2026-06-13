@@ -43,6 +43,7 @@ import ManageCategories from './pages/admin/ManageCategories';
 import ManageOrders from './pages/admin/ManageOrders';
 import ManageBlogs from './pages/admin/ManageBlogs';
 import AdminSettings from './pages/admin/Settings';
+import AdminNotifications from './pages/admin/AdminNotifications';
 
 function AppRoutes() {
   return (
@@ -83,6 +84,7 @@ function AppRoutes() {
           <Route path="/admin/categories" element={<ProtectedRoute role="admin"><ManageCategories /></ProtectedRoute>} />
           <Route path="/admin/blog" element={<ProtectedRoute role="admin"><ManageBlogs /></ProtectedRoute>} />
           <Route path="/admin/orders" element={<ProtectedRoute role="admin"><ManageOrders /></ProtectedRoute>} />
+          <Route path="/admin/notifications" element={<ProtectedRoute role="admin"><AdminNotifications /></ProtectedRoute>} />
           <Route path="/admin/settings" element={<ProtectedRoute role="admin"><AdminSettings /></ProtectedRoute>} />
         </Route>
 

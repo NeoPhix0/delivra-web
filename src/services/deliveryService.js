@@ -126,6 +126,17 @@ const deliveryService = {
     }
     return adaptKeys(response);
   },
+
+  /**
+   * Récupère la position du chauffeur pour une livraison
+   * GET /deliveries/:id/location
+   * Réponse : { success: true, data: { driver: { currentLat, currentLng } } }
+   */
+  async getDeliveryLocation(id) {
+    const response = await httpClient.get(`/deliveries/${id}/location`);
+    const data = response.data ?? response;
+    return adaptKeys(data);
+  },
 };
 
 export default deliveryService;

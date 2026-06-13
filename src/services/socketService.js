@@ -1,95 +1,91 @@
 /**
- * MOCK SOCKET SERVICE - Placeholder pour nouvelle intégration backend
- * TODO: Remplacer par nouvelle implémentation avec nouvelle API
+ * Socket.io Service — Real-time notification client
+ * Connects to the backend Socket.io server for live notifications
  */
 
-class SocketService {
-  constructor() {
-    this.socket = null;
-    this.connected = false;
-    this.userId = null;
-    this.deliveryCallbacks = new Map();
-    this.notificationCallbacks = [];
-  }
+import { io } from 'socket.io-client';
 
-  // Connect to Socket.io server
-  connect(token, userId) {
-    return Promise.resolve({ userId });
-  }
+const API_URL = process.env.REACT_APP_API_URL || 'https://delivra-api.onrender.com';
 
-  // Disconnect from Socket.io server
-  disconnect() {
-    this.connected = false;
-    this.userId = null;
-  }
+let socket = null;
 
-  // Setup event listeners for real-time updates
-  setupEventListeners() {
-  }
-
-  // Join a delivery room for real-time tracking
-  joinDelivery(deliveryId) {
-  }
-
-  // Leave a delivery room
-  leaveDelivery(deliveryId) {
-  }
-
-  // Update driver location (for drivers)
-  updateLocation(deliveryId, lat, lng) {
-  }
-
-  // Register callback for specific delivery updates
-  onDeliveryUpdate(deliveryId, callback) {
-    this.deliveryCallbacks.set(deliveryId, callback);
-  }
-
-  // Remove delivery callback
-  offDeliveryUpdate(deliveryId) {
-    this.deliveryCallbacks.delete(deliveryId);
-  }
-
-  // Register notification callback
-  onNotification(callback) {
-    this.notificationCallbacks.push(callback);
-  }
-
-  // Remove notification callback
-  offNotification(callback) {
-    const index = this.notificationCallbacks.indexOf(callback);
-    if (index > -1) {
-      this.notificationCallbacks.splice(index, 1);
-    }
-  }
-
-  // Generic event emitter
-  emit(event, data) {
-    const customEvent = new CustomEvent(`socket:${event}`, { detail: data });
-    window.dispatchEvent(customEvent);
-  }
-
-  // Generic event listener
-  on(event, callback) {
-    window.addEventListener(`socket:${event}`, (e) => callback(e.detail));
-  }
-
-  // Generic event remover
-  off(event, callback) {
-    window.removeEventListener(`socket:${event}`, (e) => callback(e.detail));
-  }
-
-  // Check if connected
-  isConnected() {
-    return false;
-  }
-
-  // Get current user ID
-  getUserId() {
-    return this.userId;
-  }
+function connect(token) {
+  if (socket?.connected) return socket;
+  socket = io(API_URL, {
+    auth: { token },
+    transports: ['websocket'],
+    reconnection: true,
+    reconnectionAttempts: 5,
+    reconnectionDelay: 1000,
+  });
+  socket.on('connect', () => console.log('Socket connected'));
+  socket.on('disconnect', () => console.log('Socket disconnected'));
+  socket.on('connect_error', (err) => console.error('Socket error:', err.message));
+  return socket;
 }
 
-// Create singleton instance
-const socketService = new SocketService();
+function disconnect() {
+  if (socket) { socket.disconnect(); socket = null; }
+}
+
+function isConnected() {
+  return socket?.connected ?? false;
+}
+
+function joinUserRoom(userId) {
+  if (socket?.connected) socket.emit('user:join', userId);
+}
+
+function onNotification(callback) {
+  if (socket) socket.on('notification:new', callback);
+}
+
+function offNotification() {
+  if (socket) socket.off('notification:new');
+}
+
+function joinDelivery(deliveryId) {
+  if (socket?.connected) socket.emit('delivery:join', { deliveryId });
+}
+
+function leaveDelivery(deliveryId) {
+  if (socket?.connected) socket.emit('delivery:leave', { deliveryId });
+}
+
+function onDeliveryUpdate(deliveryId, callback) {
+  if (socket) socket.on('delivery:status', callback);
+}
+
+function offDeliveryUpdate(deliveryId) {
+  if (socket) socket.off('delivery:status');
+}
+
+function updateLocation(deliveryId, lat, lng) {
+  if (socket?.connected) socket.emit('driver:location_update', { deliveryId, lat, lng });
+}
+
+function on(event, callback) {
+  if (socket) socket.on(event, callback);
+}
+
+function off(event, callback) {
+  if (socket) socket.off(event, callback);
+}
+
+const socketService = {
+  connect,
+  disconnect,
+  isConnected,
+  joinUserRoom,
+  joinDelivery,
+  leaveDelivery,
+  onDeliveryUpdate,
+  offDeliveryUpdate,
+  updateLocation,
+  onNotification,
+  offNotification,
+  on,
+  off,
+};
 
 export default socketService;

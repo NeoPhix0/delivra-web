@@ -4,13 +4,16 @@ import { useAuth } from '../../context/AuthContext';
 import DashboardSidebar from './DashboardSidebar';
 import { FaBars, FaBell, FaSync, FaHome } from 'react-icons/fa';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
+import { useNotifications } from '../../hooks/useNotifications';
 import { ROLE_LABEL, ROLE_HOME, NAV, resolveRouteMeta, buildBreadcrumbs } from '../../navigation';
 import '../../styles/dashboard.css';
 
-const DashboardShell = ({ children, notificationCount = 0, onRefresh }) => {
+const DashboardShell = ({ children, notificationCount: propNotificationCount = 0, onRefresh }) => {
   const location = useLocation();
   const navigate  = useNavigate();
-  const { role }  = useAuth();
+  const { role, user }  = useAuth();
+  const { unreadCount } = useNotifications(user);
+  const notificationCount = unreadCount || propNotificationCount;
 
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem('sb-collapsed') === 'true'; } catch { return false; }
@@ -50,7 +53,7 @@ const DashboardShell = ({ children, notificationCount = 0, onRefresh }) => {
   const handleNotificationClick = () => {
     if (role === 'client') navigate('/client/notifications');
     else if (role === 'driver') navigate('/driver/requests');
-    else if (role === 'admin') navigate('/admin/dashboard');
+    else if (role === 'admin') navigate('/admin/notifications');
   };
 
   return (

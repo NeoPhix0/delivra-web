@@ -5,6 +5,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import socketService from '../services/socketService';
+import deliveryService from '../services/deliveryService';
 
 export const useSocket = (token, userId) => {
   const [isConnected, setIsConnected] = useState(false);
@@ -102,6 +103,21 @@ export const useDeliveryTracking = (deliveryId) => {
   useEffect(() => {
     if (!deliveryId) return;
 
+    // Poll driver location via REST every 15s as fallback
+    const pollLocation = async () => {
+      try {
+        const data = await deliveryService.getDeliveryLocation(deliveryId);
+        if (data?.driver?.currentLat && data?.driver?.currentLng) {
+          setDriverLocation({
+            lat: data.driver.currentLat,
+            lng: data.driver.currentLng,
+            timestamp: new Date().toISOString(),
+          });
+        }
+      } catch (e) {}
+    };
+    const pollInterval = setInterval(pollLocation, 15000);
+
     // Listen for delivery status updates
     const handleStatusUpdate = (data) => {
       if (data.deliveryId === deliveryId) {
@@ -143,13 +159,14 @@ export const useDeliveryTracking = (deliveryId) => {
 
     // Register callbacks
     socketService.onDeliveryUpdate(deliveryId, handleStatusUpdate);
-    socketService.on('driver_location', handleLocationUpdate);
-    socketService.on('driver_assigned', handleDriverAssigned);
+    socketService.on('delivery:location', handleLocationUpdate);
+    socketService.on('notification:new', handleDriverAssigned);
 
     // Join delivery room
     socketService.joinDelivery(deliveryId);
 
     return () => {
+      clearInterval(pollInterval);
       socketService.offDeliveryUpdate(deliveryId);
       socketService.leaveDelivery(deliveryId);
     };

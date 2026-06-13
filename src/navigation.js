@@ -31,6 +31,7 @@ export const NAV = {
     { label: 'Orders',      icon: FaBox,           path: '/admin/orders' },
     { label: 'Categories',     icon: FaTags,          path: '/admin/categories' },
     { label: 'Blog',           icon: FaNewspaper,     path: '/admin/blog' },
+    { label: 'Notifications', icon: FaBell,          path: '/admin/notifications', badgeKey: 'notifications' },
     { label: 'Settings',     icon: FaCog,           path: '/admin/settings' },
   ],
   driver: [

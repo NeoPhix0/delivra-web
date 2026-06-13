@@ -77,6 +77,9 @@ const Dashboard = () => {
     : [];
 
   const getCategoryImage = (cat) => {
+    if (cat.image) return cat.image;
+    if (cat.image_url) return cat.image_url;
+    if (cat.icon) return cat.icon;
     const images = {
       food: recentOrderImages.food,
       documents: recentOrderImages.documents,
@@ -85,7 +88,7 @@ const Dashboard = () => {
       grocery: recentOrderImages.grocery,
       other: recentOrderImages.other,
     };
-    const key = String(cat.icon || cat.name || '').toLowerCase();
+    const key = String(cat.name || '').toLowerCase();
     return images[key] || recentOrderImages.other;
   };
 

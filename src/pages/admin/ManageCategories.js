@@ -128,7 +128,7 @@ const ManageCategories = () => {
         <div style={styles.categoriesWrapper}>
           <div style={styles.categoriesGrid}>
             {categories.map((cat, idx) => {
-              const imgSrc = cat.image_url || cat.image || getDefaultImage(cat.name);
+              const imgSrc = cat.image_url || cat.image || cat.icon || getDefaultImage(cat.name);
               return (
                 <motion.div key={cat.id} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.06 }} whileHover={{ y: -4 }} style={styles.categoryCard}>
                   <div style={styles.cardImageWrapper}><img src={imgSrc} alt={cat.name} style={styles.cardImage} onError={(e) => { e.target.src = getDefaultImage(cat.name); }} /></div>

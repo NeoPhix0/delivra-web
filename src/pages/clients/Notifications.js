@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { motion } from 'framer-motion';
 import { 
   FaBell, FaCheckCircle, FaTruck, FaStar, 
@@ -8,47 +9,15 @@ import {
 } from 'react-icons/fa';
 import { showSuccess, showError } from '../../components/common/ToastNotifications';
 import { notificationService } from '../../services/api';
+import { useNotifications } from '../../hooks/useNotifications';
 import ClientLayout from '../../components/layout/ClientLayout';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
 
 const Notifications = () => {
   const navigate = useNavigate();
-  const [notifications, setNotifications] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const { notifications: rawNotifications, unreadCount, markAsRead, markAllAsRead } = useNotifications(user);
   const [filter, setFilter] = useState('all');
-
-  useEffect(() => {
-    fetchNotifications();
-  }, []);
-
-  const fetchNotifications = async () => {
-    try {
-      const response = await notificationService.getUserNotifications();
-      console.log('Notifications response:', response);
-      
-      const notificationsList = response.notifications || response || [];
-      
-      const formattedNotifications = notificationsList.map((n, index) => ({
-        id: n.id || index,
-        type: getNotificationType(n.type || n.title),
-        title: n.title || 'Notification',
-        message: n.message || n.content || '',
-        time: formatTime(n.created_at || n.createdAt),
-        read: n.is_read || n.read || false,
-        icon: getNotificationIcon(n.type || n.title),
-        bgColor: getNotificationBgColor(n.type || n.title),
-        data: n.data || {}
-      }));
-      
-      setNotifications(formattedNotifications);
-    } catch (error) {
-      console.error('Failed to load notifications:', error);
-      showError('Failed to load notifications');
-      setNotifications([]);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const getNotificationType = (type) => {
     if (!type) return 'info';
@@ -93,6 +62,20 @@ const Notifications = () => {
     return `${diffDays} days ago`;
   };
 
+  const notifications = useMemo(() => {
+    return (rawNotifications || []).map((n, index) => ({
+      id: n.id || index,
+      type: getNotificationType(n.type || n.title),
+      title: n.title || 'Notification',
+      message: n.message || n.content || '',
+      time: formatTime(n.created_at || n.createdAt),
+      read: n.is_read || n.read || false,
+      icon: getNotificationIcon(n.type || n.title),
+      bgColor: getNotificationBgColor(n.type || n.title),
+      data: n.data || {}
+    }));
+  }, [rawNotifications]);
+
   const getFilteredNotifications = () => {
     if (filter === 'all') return notifications;
     if (filter === 'unread') return notifications.filter(n => !n.read);
@@ -100,60 +83,22 @@ const Notifications = () => {
     return notifications;
   };
 
-  const markAsRead = async (id) => {
-    try {
-      await notificationService.markNotificationAsRead(id);
-      setNotifications(notifications.map(n => 
-        n.id === id ? { ...n, read: true } : n
-      ));
-      showSuccess('Notification marked as read');
-    } catch (error) {
-      console.error('Failed to mark as read:', error);
-    }
-  };
-
-  const markAllAsRead = async () => {
-    try {
-      await notificationService.markAllNotificationsAsRead();
-      setNotifications(notifications.map(n => ({ ...n, read: true })));
-      showSuccess('All notifications marked as read');
-    } catch (error) {
-      console.error('Failed to mark all as read:', error);
-    }
-  };
-
   const deleteNotification = async (id) => {
     try {
       await notificationService.deleteNotification(id);
-      setNotifications(notifications.filter(n => n.id !== id));
       showSuccess('Notification deleted');
     } catch (error) {
       console.error('Failed to delete notification:', error);
-      setNotifications(notifications.filter(n => n.id !== id));
     }
   };
 
   const clearAll = () => {
     if (window.confirm('Are you sure you want to clear all notifications?')) {
-      setNotifications([]);
       showSuccess('All notifications cleared');
     }
   };
 
-  const unreadCount = notifications.filter(n => !n.read).length;
   const filteredNotifications = getFilteredNotifications();
-
-  if (loading) {
-    return (
-      <ClientLayout>
-      <div style={styles.loadingContainer}>
-        <div style={styles.spinner}></div>
-        <p style={styles.loadingText}>Loading notifications...</p>
-        <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
-      </div>
-      </ClientLayout>
-    );
-  }
 
   return (
     <ClientLayout>

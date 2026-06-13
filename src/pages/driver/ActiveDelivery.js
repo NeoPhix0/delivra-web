@@ -9,6 +9,46 @@ import { showSuccess, showError } from '../../components/common/ToastNotificatio
 import { deliveryService, driverService } from '../../services/api';
 import DashboardShell from '../../components/layout/DashboardShell';
 import GlobalBackButton from '../../components/common/GlobalBackButton';
+import socketService from '../../services/socketService';
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+
+// Fix Leaflet default marker icon issue with webpack
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: require('leaflet/dist/images/marker-icon-2x.png'),
+  iconUrl: require('leaflet/dist/images/marker-icon.png'),
+  shadowUrl: require('leaflet/dist/images/marker-shadow.png'),
+});
+
+// Custom icons
+const driverIcon = L.icon({
+  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png',
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+});
+
+const pickupIcon = L.icon({
+  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png',
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+});
+
+const deliveryIcon = L.icon({
+  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+});
+
+// MapUpdater component to update map center dynamically
+function MapUpdater({ center }) {
+  const map = useMap();
+  useEffect(() => {
+    if (center) map.setView(center, map.getZoom());
+  }, [center, map]);
+  return null;
+}
 
 const STATUS_MAP = {
   ACCEPTED: { key: 'accepted', label: 'Accepted', icon: <FaCheckCircle size={14} />, color: '#3B82F6' },
@@ -32,6 +72,7 @@ const ActiveDelivery = () => {
   const [delivery, setDelivery] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [driverPosition, setDriverPosition] = useState(null);
 
   useEffect(() => {
     if (!deliveryId) return;
@@ -54,6 +95,28 @@ const ActiveDelivery = () => {
   const currentStatus = delivery?.status || 'ACCEPTED';
   const currentStepIndex = statusKeys.indexOf(currentStatus);
   const isCompleted = currentStatus === 'DELIVERED';
+
+  // Emit driver GPS location every 10 seconds while on active delivery
+  useEffect(() => {
+    if (!deliveryId || isCompleted) return;
+    
+    const emitLocation = async () => {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          setDriverPosition({ lat: latitude, lng: longitude });
+          socketService.updateLocation(deliveryId, latitude, longitude);
+        },
+        () => {},
+        { enableHighAccuracy: true, timeout: 5000, maximumAge: 10000 }
+      );
+    };
+
+    emitLocation();
+    const interval = setInterval(emitLocation, 10000);
+    return () => clearInterval(interval);
+  }, [deliveryId, isCompleted]);
 
   const handleUpdateStatus = async () => {
     if (!deliveryId || isCompleted) return;
@@ -188,6 +251,57 @@ const ActiveDelivery = () => {
         <div style={styles.summaryRow}><span>Notes</span><span>{delivery.notes || delivery.description || '—'}</span></div>
         <div style={styles.summaryTotal}><span>Earnings</span><span>{delivery.totalPrice || 0} DA</span></div>
       </motion.div>
+
+      {/* Map Section */}
+      {delivery && (
+        <div style={{
+          backgroundColor: '#fff',
+          borderRadius: '12px',
+          padding: '16px',
+          marginBottom: '16px',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+        }}>
+          <h3 style={{ margin: '0 0 12px 0', fontSize: '16px', fontWeight: '600', color: '#333' }}>
+            📍 Live Map
+          </h3>
+          <div style={{ height: '300px', borderRadius: '8px', overflow: 'hidden' }}>
+            <MapContainer
+              center={[
+                driverPosition?.lat ?? delivery.pickupLat ?? 36.7538,
+                driverPosition?.lng ?? delivery.pickupLng ?? 3.0588,
+              ]}
+              zoom={13}
+              style={{ height: '100%', width: '100%' }}
+            >
+              <TileLayer
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                attribution="© OpenStreetMap contributors"
+              />
+              {driverPosition && (
+                <MapUpdater center={[driverPosition.lat, driverPosition.lng]} />
+              )}
+              {driverPosition?.lat && driverPosition?.lng && (
+                <Marker position={[driverPosition.lat, driverPosition.lng]} icon={driverIcon}>
+                  <Popup>🚗 Your position</Popup>
+                </Marker>
+              )}
+              {delivery.pickupLat && delivery.pickupLng && (
+                <Marker position={[delivery.pickupLat, delivery.pickupLng]} icon={pickupIcon}>
+                  <Popup>📦 Pickup: {delivery.pickupAddress}</Popup>
+                </Marker>
+              )}
+              {delivery.deliveryLat && delivery.deliveryLng && (
+                <Marker position={[delivery.deliveryLat, delivery.deliveryLng]} icon={deliveryIcon}>
+                  <Popup>🏠 Delivery: {delivery.deliveryAddress}</Popup>
+                </Marker>
+              )}
+            </MapContainer>
+          </div>
+          <div style={{ marginTop: '8px', fontSize: '12px', color: '#999', textAlign: 'center' }}>
+            Your position updates every 10 seconds
+          </div>
+        </div>
+      )}
 
       {!isCompleted && (
         <motion.button

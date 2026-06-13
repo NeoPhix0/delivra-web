@@ -3,6 +3,7 @@
  * Ré-exporte tous les services avec des appels API réels
  */
 
+import httpClient from './httpClient';
 import deliveryService from './deliveryService';
 import driverService from './driverService';
 import notificationService from './notificationService';
@@ -28,10 +29,26 @@ export const serviceZoneService = {
 };
 
 export const geolocationService = {
-  geocodeAddress: async () => ({ lat: 0, lng: 0 }),
-  reverseGeocode: async () => ({ address: 'Mock' }),
-  calculateDistance: async () => ({ distance: 0, unit: 'km' }),
-  estimateDeliveryTime: async () => ({ estimatedTime: 0, unit: 'min' }),
+  searchAddress: async (query) => {
+    const response = await httpClient.post('/geocode/search', { query });
+    return response.data ?? response;
+  },
+  geocodeAddress: async (address) => {
+    const response = await httpClient.post('/geocode', { address });
+    return response.data ?? response;
+  },
+  reverseGeocode: async (lat, lng) => {
+    const response = await httpClient.post('/geocode/reverse', { lat, lng });
+    return response.data ?? response;
+  },
+  calculateDistance: async (origin, destination) => {
+    const response = await httpClient.post('/geocode/distance', { origin, destination });
+    return response.data ?? response;
+  },
+  estimateDeliveryTime: async (origin, destination) => {
+    const response = await httpClient.post('/geocode/estimate-time', { origin, destination });
+    return response.data ?? response;
+  },
 };
 
 export const api = {
